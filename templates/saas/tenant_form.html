@@ -1,0 +1,80 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}{% if mode == 'create' %}Nouvelle entreprise{% else %}Modifier {{ cabinet.name }}{% endif %} · Console SaaS{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nouvelle entreprise{% else %}Modifier l’entreprise{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% if cabinet %}{% url 'platform_tenant_detail' cabinet.pk %}{% else %}{% url 'platform_tenants' %}{% endif %}">{% icon "arrow-left" %} Annuler</a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'platform_tenants' %}">Entreprises</a>{% icon "chevron-right" %}
+  {% if cabinet %}<a href="{% url 'platform_tenant_detail' cabinet.pk %}">{{ cabinet.name }}</a>{% icon "chevron-right" %}{% endif %}
+  <span>{% if mode == 'create' %}Nouvelle{% else %}Modifier{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "building" %} Espace client</span>
+    <h2>{% if mode == 'create' %}Ouvrir un espace entreprise{% else %}Mettre à jour les coordonnées{% endif %}</h2>
+    <p>{% if mode == 'create' %}Le compte propriétaire et l’abonnement sont créés en même temps. Un mot de passe temporaire sera généré.{% else %}Les changements sont immédiatement visibles dans l’espace du cabinet.{% endif %}</p>
+  </div>
+</div>
+
+<form method="post" class="form-layout">
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">1 · Entreprise</p><h2>Identité du cabinet</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.cabinet_name %}
+      {% include "partials/field.html" with field=form.city %}
+      {% include "partials/field.html" with field=form.cabinet_phone %}
+      {% include "partials/field.html" with field=form.cabinet_email %}
+      {% include "partials/field.html" with field=form.address %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">2 · Propriétaire</p><h2>Compte d’accès</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.owner_first_name %}
+      {% include "partials/field.html" with field=form.owner_last_name %}
+      {% include "partials/field.html" with field=form.owner_username %}
+      {% include "partials/field.html" with field=form.owner_email %}
+      {% include "partials/field.html" with field=form.owner_phone %}
+    </div>
+  </section>
+
+  {% if mode == 'create' %}
+    <section class="card">
+      <div class="card-head"><div><p class="eyebrow">3 · Abonnement</p><h2>Accès accordé</h2></div></div>
+      <div class="form-grid">
+        {% include "partials/field.html" with field=form.plan %}
+        {% include "partials/field.html" with field=form.duration_months %}
+      </div>
+      <div class="checkbox-row">
+        {{ form.start_with_trial }}
+        <div>
+          <label for="{{ form.start_with_trial.id_for_label }}">{{ form.start_with_trial.label }}</label>
+          <p class="field-help">{{ form.start_with_trial.help_text }} Durée configurée : {{ trial_days }} jours.</p>
+        </div>
+      </div>
+      <div class="notice notice-sm">
+        {% icon "info" %}
+        <p>Le premier paiement n’est pas encaissé ici. Vous pourrez l’enregistrer depuis la fiche de l’entreprise, avec la référence Mobile Money ou le bordereau.</p>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% if cabinet %}{% url 'platform_tenant_detail' cabinet.pk %}{% else %}{% url 'platform_tenants' %}{% endif %}">Annuler</a>
+    <button class="btn btn-primary" type="submit">
+      {% icon "check" %} {% if mode == 'create' %}Créer l’entreprise{% else %}Enregistrer{% endif %}
+    </button>
+  </div>
+</form>
+{% endblock %}

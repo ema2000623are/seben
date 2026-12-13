@@ -1,0 +1,85 @@
+{% extends "base_public.html" %}
+{% load seben_extras %}
+
+{% block title %}Déposer mes pièces · {{ client.display_name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block public_header_actions %}
+  <span class="public-badge">{% icon "shield" %} Lien privé</span>
+{% endblock %}
+
+{% block public_content %}
+<div class="portal-wrap">
+  <section class="portal-hero">
+    <div>
+      <span class="eyebrow">{% icon "building" %} {{ client.cabinet.name }}</span>
+      <h1>Bonjour {{ client.contact_name|default:client.display_name }}.</h1>
+      <p>Déposez ici les pièces demandées pour <strong>{{ period|month_label }}</strong>. Vous n’avez pas besoin de créer un compte.</p>
+    </div>
+    <div class="portal-score">
+      <strong>{{ overview.verified }}/{{ overview.total }}</strong>
+      <span>pièces validées</span>
+      <div class="progress progress-sm">
+        <span class="progress-verified" style="width: {{ overview.verified_pct }}%"></span>
+        <span class="progress-received" style="width: {{ overview.received_pct }}%"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="notice">
+    {% icon "info" %}
+    <p>Formats acceptés : PDF, photo, Excel, CSV ou Word — 10 Mo maximum par fichier. Le cabinet reçoit une notification dans son journal.</p>
+  </div>
+
+  <div class="portal-list">
+    {% for row in overview.items %}
+      <article class="portal-item status-{{ row.status }}" id="item-{{ row.item.code }}">
+        <div class="portal-item-head">
+          <span class="check-ico">{% icon row.item.icon %}</span>
+          <div>
+            <h2>{{ row.item.label }}</h2>
+            <p>{{ row.item.hint }}</p>
+          </div>
+          <span class="pill pill-{% if row.status == 'verified' %}green{% elif row.status == 'received' %}amber{% else %}danger{% endif %}">
+            {% if row.status == 'verified' %}{% icon "check" %} Validé
+            {% elif row.status == 'received' %}{% icon "clock" %} Reçu
+            {% else %}{% icon "alert" %} À déposer{% endif %}
+          </span>
+        </div>
+
+        {% if row.status == 'verified' %}
+          <p class="portal-done">{% icon "check-circle" %} Cette pièce a été vérifiée par le cabinet. Aucune action nécessaire.</p>
+        {% else %}
+          {% if row.status == 'received' %}
+            <p class="portal-received">{% icon "clock" %} Fichier bien reçu, en attente de vérification. Vous pouvez le remplacer si besoin.</p>
+          {% endif %}
+          <form class="portal-upload" method="post" action="{% url 'portal' client.access_token %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="period" value="{{ period }}">
+            <input type="hidden" name="item_code" value="{{ row.item.code }}">
+            <label class="file-pick" for="portal-file-{{ row.item.code }}">{% icon "upload" %} Choisir un fichier</label>
+            <input class="file-input" id="portal-file-{{ row.item.code }}" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.doc,.docx" data-file-input required>
+            <span class="file-name" data-file-name>PDF, image, Excel… 10 Mo max</span>
+            <button class="btn btn-primary btn-sm" type="submit">{% icon "send" %} Envoyer au cabinet</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+
+  <section class="portal-contact">
+    <div>
+      <h2>Besoin d’aide ?</h2>
+      <p>{{ client.cabinet.name }} vous répond directement.</p>
+    </div>
+    <div class="portal-contact-actions">
+      {% if client.cabinet.phone %}
+        <a class="btn btn-ghost btn-sm" href="tel:{{ client.cabinet.phone }}">{% icon "phone" %} {{ client.cabinet.phone }}</a>
+      {% endif %}
+      {% if client.cabinet.email %}
+        <a class="btn btn-ghost btn-sm" href="mailto:{{ client.cabinet.email }}">{% icon "mail" %} Écrire</a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

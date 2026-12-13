@@ -1,0 +1,188 @@
+{% load seben_extras %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073b24">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ app_name }}{% endblock %} · {{ cabinet.name|default:"Sèbèn" }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23073b24'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23c9a227' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+  {% block head %}{% endblock %}
+</head>
+<body class="app-body">
+  <a class="skip-link" href="#view">Aller au contenu</a>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation latérale">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-glyph" aria-hidden="true">S</span>
+        <span class="brand-text">
+          <strong>{{ platform_settings.product_name|default:"Sèbèn" }}</strong>
+          <small>Conformité cabinet &amp; PME</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Navigation principale">
+        <p class="nav-label">Pilotage</p>
+        <a class="nav-item {% if active_nav == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}">
+          <span class="nav-ico">{% icon "dashboard" %}</span><span>Tableau de bord</span>
+        </a>
+        <a class="nav-item {% if active_nav == 'clients' %}is-active{% endif %}" href="{% url 'clients' %}">
+          <span class="nav-ico">{% icon "users" %}</span><span>Clients</span>
+          {% if nav_client_count %}<span class="nav-count">{{ nav_client_count }}</span>{% endif %}
+        </a>
+        <a class="nav-item {% if active_nav == 'deadlines' %}is-active{% endif %}" href="{% url 'deadlines' %}">
+          <span class="nav-ico">{% icon "calendar" %}</span><span>Échéances</span>
+        </a>
+        <a class="nav-item {% if active_nav == 'documents' %}is-active{% endif %}" href="{% url 'documents' %}">
+          <span class="nav-ico">{% icon "folder" %}</span><span>Documents</span>
+        </a>
+        <a class="nav-item {% if active_nav == 'journal' %}is-active{% endif %}" href="{% url 'journal' %}">
+          <span class="nav-ico">{% icon "history" %}</span><span>Journal</span>
+        </a>
+
+        <p class="nav-label nav-label-spaced">Cabinet</p>
+        <a class="nav-item {% if active_nav == 'billing' %}is-active{% endif %}" href="{% url 'billing' %}">
+          <span class="nav-ico">{% icon "credit-card" %}</span><span>Abonnement</span>
+          {% if subscription_state == 'trial' %}<span class="nav-tag">Essai</span>{% endif %}
+        </a>
+        <a class="nav-item {% if active_nav == 'settings' %}is-active{% endif %}" href="{% url 'settings' %}">
+          <span class="nav-ico">{% icon "settings" %}</span><span>Paramètres</span>
+        </a>
+      </nav>
+
+      {% if subscription and not support_mode %}
+        <a class="sidebar-plan tone-{{ subscription_state|state_tone }}" href="{% url 'billing' %}">
+          <span class="sidebar-plan-top">
+            <span class="sidebar-plan-label">{{ subscription.plan.name }}</span>
+            {% icon "crown" %}
+          </span>
+          <span class="sidebar-plan-meta">
+            {% if subscription_state == 'trial' %}
+              Essai — {{ subscription.days_left }} j restants
+            {% elif subscription.days_left >= 0 %}
+              Renouvellement dans {{ subscription.days_left }} j
+            {% else %}
+              Abonnement expiré
+            {% endif %}
+          </span>
+        </a>
+      {% endif %}
+
+      <div class="sidebar-note">
+        <span class="sidebar-note-icon">{% icon "shield" %}</span>
+        <p>
+          <strong>Données cloisonnées</strong><br>
+          Chaque entreprise ne voit que ses dossiers. Chaque action est journalisée.
+        </p>
+      </div>
+
+      <div class="sidebar-user">
+        <span class="avatar avatar-sm tone-green">
+          {{ profile.display_name|default:user.get_full_name|default:user.username|initials }}
+        </span>
+        <span class="sidebar-user-text">
+          <strong>{{ profile.display_name|default:user.get_full_name|default:user.username }}</strong>
+          <small>{{ profile.get_role_display|default:"Membre" }}</small>
+        </span>
+        <form method="post" action="{% url 'logout' %}" class="logout-form">
+          {% csrf_token %}
+          <button class="icon-btn icon-btn-dark" type="submit" aria-label="Se déconnecter" title="Se déconnecter">
+            {% icon "logout" %}
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="shell">
+      {% if support_mode %}
+        <div class="support-banner">
+          <span class="support-banner-ico">{% icon "shield" %}</span>
+          <span><strong>Mode support</strong> — vous consultez l’espace de {{ cabinet.name }}. Chaque action est journalisée.</span>
+          <form method="post" action="{% url 'support_exit' %}">
+            {% csrf_token %}
+            <button class="btn btn-dark btn-xs" type="submit">Quitter</button>
+          </form>
+        </div>
+      {% endif %}
+
+      <header class="topbar">
+        <button class="icon-btn menu-btn" type="button" data-action="toggle-menu" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false">
+          {% icon "menu" %}
+        </button>
+
+        <div class="topbar-title">
+          <span class="topbar-cabinet">{{ cabinet.name|default:"Sèbèn" }}</span>
+          <h1>{% block page_title %}Tableau de bord{% endblock %}</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <form class="period-select" method="get">
+            <label class="period-label" for="periodSelect">Période</label>
+            <select id="periodSelect" name="periode" aria-label="Période de suivi" data-autosubmit>
+              {% for choice in period_choices %}
+                <option value="{{ choice.value }}" {% if choice.value == period %}selected{% endif %}>{{ choice.label }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% block topbar_actions %}
+            <a class="btn btn-primary btn-sm topbar-new" href="{% url 'client_create' %}">
+              {% icon "plus" %}<span>Nouveau client</span>
+            </a>
+          {% endblock %}
+          <a class="avatar avatar-sm tone-gold topbar-avatar" href="{% url 'settings' %}" aria-label="Mon profil">
+            {{ profile.display_name|default:user.get_full_name|default:user.username|initials }}
+          </a>
+        </div>
+      </header>
+
+      {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+          {% for message in messages %}
+            <div class="flash flash-{{ message.tags|default:'info' }}">
+              <span class="flash-ico">
+                {% if message.tags == 'success' %}{% icon "check-circle" %}
+                {% elif message.tags == 'error' %}{% icon "alert" %}
+                {% elif message.tags == 'warning' %}{% icon "alert" %}
+                {% else %}{% icon "info" %}{% endif %}
+              </span>
+              <p>{{ message }}</p>
+              <button class="flash-close" type="button" data-action="dismiss" aria-label="Fermer">{% icon "x" %}</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if subscription and not support_mode %}
+        {% if subscription_state == 'trial' and subscription.days_left >= 0 %}
+          <div class="subscription-strip tone-gold">
+            <span>{% icon "spark" %} Essai gratuit — {{ subscription.days_left }} jour{{ subscription.days_left|pluralize }} restant{{ subscription.days_left|pluralize }}. Plan {{ subscription.plan.name }}.</span>
+            <a class="btn btn-ghost btn-xs" href="{% url 'billing' %}">Voir l’abonnement</a>
+          </div>
+        {% elif subscription_state == 'active' and subscription.days_left <= 7 and subscription.days_left >= 0 %}
+          <div class="subscription-strip tone-amber">
+            <span>{% icon "clock" %} Votre abonnement se termine dans {{ subscription.days_left }} jour{{ subscription.days_left|pluralize }}.</span>
+            <a class="btn btn-ghost btn-xs" href="{% url 'billing' %}">Renouveler</a>
+          </div>
+        {% endif %}
+      {% endif %}
+
+      <main id="view" tabindex="-1">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <span><strong>{{ platform_settings.product_name|default:"Sèbèn" }}</strong> · v{{ app_version }} · {% if cabinet.demo %}données de démonstration{% else %}{{ cabinet.name }}{% endif %}</span>
+        <span>{{ cabinet.footer_note|default:"Les échéances sont indicatives et paramétrables. Vérifiez auprès de la DGI et de l’INPS." }}</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" data-action="close-menu" hidden></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

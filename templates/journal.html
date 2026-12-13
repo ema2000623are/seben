@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Journal · Sèbèn{% endblock %}
+{% block page_title %}Journal d’audit{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "history" %} Traçabilité</span>
+    <h2>Qui a fait quoi, et quand</h2>
+    <p>Chaque dépôt, vérification, suppression, relance ou modification laisse une trace. Ce journal est en lecture seule.</p>
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="search-field">
+    {% icon "search" %}
+    <input type="search" name="q" value="{{ query }}" placeholder="Action, détail, auteur…" aria-label="Rechercher dans le journal">
+  </div>
+  <select name="client" aria-label="Client">
+    <option value="">Tous les clients</option>
+    {% for client in clients %}
+      <option value="{{ client.pk }}" {% if client_id == client.pk|stringformat:"s" %}selected{% endif %}>{{ client.display_name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">{% icon "filter" %} Filtrer</button>
+  {% if query or client_id %}<a class="btn btn-ghost btn-sm" href="{% url 'journal' %}">Réinitialiser</a>{% endif %}
+</form>
+
+{% if page_obj.object_list %}
+  <div class="card card-flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Action</th>
+            <th>Détail</th>
+            <th>Client</th>
+            <th>Auteur</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in page_obj.object_list %}
+            <tr>
+              <td data-label="Date">
+                <strong>{{ entry.created_at|date:"d M Y" }}</strong>
+                <small class="table-sub">{{ entry.created_at|date:"H:i" }}</small>
+              </td>
+              <td data-label="Action">
+                <span class="pill {% if entry.action == 'Pièce vérifiée' or entry.action == 'Dossier validé' or entry.action == 'Document déposé' %}pill-green{% elif entry.action == 'Document supprimé' or entry.action == 'Client archivé' %}pill-danger{% elif entry.action == 'Relance WhatsApp' %}pill-amber{% else %}pill-soft{% endif %}">
+                  {{ entry.action }}
+                </span>
+              </td>
+              <td data-label="Détail">{{ entry.detail|default:"—" }}</td>
+              <td data-label="Client">
+                {% if entry.client %}
+                  <a href="{% url 'client_detail' entry.client.pk %}?periode={{ period }}">{{ entry.client.display_name }}</a>
+                {% else %}—{% endif %}
+              </td>
+              <td data-label="Auteur">{{ entry.actor_name|default:"Système" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico">{% icon "history" %}</span>
+    <h3>Journal vide</h3>
+    <p>Aucune action ne correspond à ces filtres.</p>
+  </div>
+{% endif %}
+{% endblock %}

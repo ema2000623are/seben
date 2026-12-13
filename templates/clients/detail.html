@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}{{ client.display_name }} · Sèbèn{% endblock %}
+{% block page_title %}{{ client.display_name }}{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'clients' %}">{% icon "arrow-left" %}<span>Clients</span></a>
+  <a class="btn btn-primary btn-sm" href="{% url 'reminder' client.pk %}?periode={{ period }}">
+    {% icon "message" %}<span>Relancer</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'clients' %}">Clients</a>{% icon "chevron-right" %}<span>{{ client.display_name }}</span>
+</nav>
+
+<section class="client-hero {% if client.status == 'archive' %}is-archived{% endif %}">
+  <span class="avatar avatar-xl {% if client.regime == 'reel' %}tone-green{% else %}tone-gold{% endif %}">
+    {{ client.display_name|initials }}
+  </span>
+  <div class="client-hero-main">
+    <div class="client-hero-title">
+      <h2>{{ client.name }}</h2>
+      <span class="pill pill-soft">{{ client.get_legal_form_display }}</span>
+      <span class="pill {% if client.regime == 'reel' %}pill-green{% else %}pill-gold{% endif %}">
+        {{ client.get_regime_display }}
+      </span>
+      {% if client.status == 'archive' %}<span class="pill pill-gray">Archivé</span>{% endif %}
+    </div>
+    <p class="client-hero-sub">{{ client.sector }} · {{ client.employees }} salarié{{ client.employees|pluralize }} · {{ client.address|default:"Adresse non renseignée" }}</p>
+    <div class="client-hero-meta">
+      {% if client.contact_name %}<span>{% icon "user" %} {{ client.contact_name }}</span>{% endif %}
+      {% if client.phone %}<span>{% icon "phone" %} {{ client.phone }}</span>{% endif %}
+      {% if client.email %}<span>{% icon "mail" %} {{ client.email }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="client-hero-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'client_update' client.pk %}">{% icon "edit" %} Modifier</a>
+    <form method="post" action="{% url 'client_toggle_status' client.pk %}" data-confirm="{% if client.status == 'actif' %}Archiver ce client ? Il restera consultable dans l’onglet Archivés.{% else %}Réactiver ce client ?{% endif %}">
+      {% csrf_token %}
+      <button class="btn btn-ghost btn-sm" type="submit">
+        {% icon "archive" %} {% if client.status == 'actif' %}Archiver{% else %}Réactiver{% endif %}
+      </button>
+    </form>
+  </div>
+</section>
+
+<div class="client-stats">
+  <div>
+    <span class="stat-label">Progression {{ period_label }}</span>
+    <strong>{{ overview.score }}%</strong>
+    <div class="progress progress-sm">
+      <span class="progress-verified" style="width: {{ overview.verified_pct }}%"></span>
+      <span class="progress-received" style="width: {{ overview.received_pct }}%"></span>
+    </div>
+  </div>
+  <div><span class="stat-label">Vérifiées</span><strong class="tone-green">{{ overview.verified }}/{{ overview.total }}</strong></div>
+  <div><span class="stat-label">Reçues</span><strong class="tone-amber">{{ overview.received }}</strong></div>
+  <div><span class="stat-label">Manquantes</span><strong class="{% if overview.missing %}tone-danger{% else %}tone-green{% endif %}">{{ overview.missing }}</strong></div>
+  <div><span class="stat-label">Fichiers</span><strong>{{ overview.documents_count }}</strong></div>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Collecte</p>
+          <h2>Pièces de {{ period_label }}</h2>
+          <p class="card-sub">Cliquez sur un statut ou déposez un fichier. Les documents restent liés au mois.</p>
+        </div>
+        <span class="pill {% if overview.all_verified %}pill-green{% elif overview.missing %}pill-danger{% else %}pill-amber{% endif %}">
+          {{ overview.verified }} / {{ overview.total }} vérifiées
+        </span>
+      </div>
+
+      <div class="checklist">
+        {% for row in overview.items %}
+          <article class="check-item status-{{ row.status }}" id="item-{{ row.item.code }}">
+            <div class="check-head">
+              <span class="check-ico">{% icon row.item.icon %}</span>
+              <div class="check-title">
+                <h3>{{ row.item.label }}</h3>
+                <p>{{ row.item.hint }}</p>
+              </div>
+              <span class="pill pill-{% if row.status == 'verified' %}green{% elif row.status == 'received' %}amber{% else %}danger{% endif %}">
+                {% icon "check" %} {{ row.status_label }}
+              </span>
+            </div>
+
+            {% if row.documents %}
+              <ul class="doc-list">
+                {% for document in row.documents %}
+                  <li>
+                    <span class="doc-ico">{% icon "file" %}</span>
+                    <span class="doc-main">
+                      <a href="{% url 'document_download' document.pk %}">{{ document.original_name }}</a>
+                      <small>{{ document.size|file_size }} · {{ document.get_source_display }} · {{ document.uploaded_at|date:"d M Y, H:i" }}</small>
+                    </span>
+                    <a class="icon-btn" href="{% url 'document_download' document.pk %}" title="Télécharger">{% icon "download" %}</a>
+                    <form method="post" action="{% url 'document_delete' document.pk %}" data-confirm="Supprimer définitivement ce fichier ?">
+                      {% csrf_token %}
+                      <button class="icon-btn icon-btn-danger" type="submit" title="Supprimer">{% icon "trash" %}</button>
+                    </form>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="check-empty">{% icon "folder" %} Aucun fichier déposé pour cette pièce.</p>
+            {% endif %}
+
+            <div class="check-actions">
+              <form class="status-form" method="post" action="{% url 'item_status' client.pk period row.item.code %}">
+                {% csrf_token %}
+                <span class="status-form-label">Statut</span>
+                <div class="segmented">
+                  <button type="submit" name="status" value="missing" class="{% if row.status == 'missing' %}is-active{% endif %}">
+                    {% icon "alert" %} Manquant
+                  </button>
+                  <button type="submit" name="status" value="received" class="{% if row.status == 'received' %}is-active{% endif %}">
+                    {% icon "clock" %} Reçu
+                  </button>
+                  <button type="submit" name="status" value="verified" class="{% if row.status == 'verified' %}is-active{% endif %}">
+                    {% icon "check" %} Vérifié
+                  </button>
+                </div>
+              </form>
+
+              <form class="upload-form" method="post" action="{% url 'upload_document' client.pk period row.item.code %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <label class="file-pick" for="file-{{ row.item.code }}">{% icon "upload" %} Choisir</label>
+                <input class="file-input" id="file-{{ row.item.code }}" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.doc,.docx" data-file-input>
+                <span class="file-name" data-file-name>PDF, image, Excel… 10 Mo max</span>
+                <button class="btn btn-primary btn-xs" type="submit">Déposer</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card" id="notes">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Suivi interne</p>
+          <h2>Notes de {{ period_label }}</h2>
+        </div>
+      </div>
+      <form method="post" action="{% url 'save_notes' client.pk period %}">
+        {% csrf_token %}
+        {% include "partials/field.html" with field=notes_form.notes %}
+        <div class="form-actions">
+          <button class="btn btn-primary btn-sm" type="submit">{% icon "check" %} Enregistrer les notes</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head compact">
+        <div><p class="eyebrow">Identité</p><h2>Fiche client</h2></div>
+        <a class="icon-btn" href="{% url 'client_update' client.pk %}" title="Modifier">{% icon "edit" %}</a>
+      </div>
+      <dl class="data-list">
+        <div><dt>NIF</dt><dd>{{ client.nif|default:"—" }}</dd></div>
+        <div><dt>RCCM</dt><dd>{{ client.rccm|default:"—" }}</dd></div>
+        <div><dt>Forme</dt><dd>{{ client.get_legal_form_display }}</dd></div>
+        <div><dt>Client depuis</dt><dd>{{ client.started_on|date:"j M Y"|default:"—" }}</dd></div>
+        <div><dt>Dernière relance</dt><dd>{{ last_reminder }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="card portal-card">
+      <div class="card-head compact">
+        <div><p class="eyebrow">Sans compte</p><h2>Portail client</h2></div>
+        <span class="pill {% if client.portal_enabled %}pill-green{% else %}pill-gray{% endif %}">
+          {% if client.portal_enabled %}Actif{% else %}Désactivé{% endif %}
+        </span>
+      </div>
+      <p class="card-sub">Partagez ce lien privé au client. Il dépose ses pièces sans créer de compte. Chaque dépôt est journalisé.</p>
+      <div class="copy-field">
+        <input type="text" value="{{ portal_url }}" readonly aria-label="Lien du portail client" data-copy-source>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target=".copy-field input">{% icon "copy" %} Copier</button>
+      </div>
+      <div class="inline-actions">
+        <a class="link-arrow" href="{{ portal_url }}" target="_blank" rel="noopener">Ouvrir le portail {% icon "external" %}</a>
+        <form method="post" action="{% url 'regenerate_portal' client.pk %}" data-confirm="Régénérer le lien ? L’ancien lien cessera immédiatement de fonctionner.">
+          {% csrf_token %}
+          <button class="link-muted" type="submit">{% icon "refresh" %} Régénérer</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head compact">
+        <div><p class="eyebrow">Historique</p><h2>Périodes précédentes</h2></div>
+      </div>
+      {% if history %}
+        <ul class="history-list">
+          {% for row in history %}
+            <li>
+              <a href="?periode={{ row.period }}">
+                <span class="history-period">{{ row.label }}</span>
+                <span class="history-meta">{{ row.verified }}/{{ overview.total }} vérifiées · {{ row.score }}%</span>
+                <span class="pill {% if row.missing == 0 %}pill-green{% elif row.verified %}pill-amber{% else %}pill-gray{% endif %}">
+                  {% if row.missing == 0 %}Complet{% elif row.verified %}Partiel{% else %}À faire{% endif %}
+                </span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Aucune période antérieure enregistrée.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head compact">
+        <div><p class="eyebrow">Traçabilité</p><h2>Journal du client</h2></div>
+      </div>
+      {% if audit %}
+        <ul class="timeline timeline-compact">
+          {% for entry in audit %}
+            <li>
+              <span class="timeline-dot tone-neutral"></span>
+              <div><p><strong>{{ entry.action }}</strong></p><small>{{ entry.detail }} · {{ entry.actor_name }}</small></div>
+              <time>{{ entry.created_at|date:"d M" }}</time>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Aucune action enregistrée.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Documents · Sèbèn{% endblock %}
+{% block page_title %}Documents{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "folder" %} Coffre-fort</span>
+    <h2>Documents collectés</h2>
+    <p>Tous les fichiers déposés par le cabinet ou par les clients, classés par période et par pièce.</p>
+  </div>
+  <div class="page-head-stats">
+    <span><strong>{{ page_obj.paginator.count }}</strong> fichier{{ page_obj.paginator.count|pluralize }}</span>
+    <span><strong>{{ total_size|file_size }}</strong> au total</span>
+  </div>
+</div>
+
+<form class="filter-bar filter-bar-wide" method="get">
+  <div class="search-field">
+    {% icon "search" %}
+    <input type="search" name="q" value="{{ query }}" placeholder="Nom de fichier ou client…" aria-label="Rechercher un document">
+  </div>
+  <select name="client" aria-label="Client">
+    <option value="">Tous les clients</option>
+    {% for client in clients %}
+      <option value="{{ client.pk }}" {% if client_id == client.pk|stringformat:"s" %}selected{% endif %}>{{ client.display_name }}</option>
+    {% endfor %}
+  </select>
+  <select name="periode_doc" aria-label="Période">
+    <option value="">Toutes les périodes</option>
+    {% for value in periods %}
+      <option value="{{ value }}" {% if period_filter == value %}selected{% endif %}>{{ value|month_label }}</option>
+    {% endfor %}
+  </select>
+  <select name="source" aria-label="Source">
+    <option value="">Toutes les sources</option>
+    <option value="cabinet" {% if source == 'cabinet' %}selected{% endif %}>Cabinet</option>
+    <option value="client" {% if source == 'client' %}selected{% endif %}>Client</option>
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">{% icon "filter" %} Filtrer</button>
+  {% if query or client_id or period_filter or source %}
+    <a class="btn btn-ghost btn-sm" href="{% url 'documents' %}">Réinitialiser</a>
+  {% endif %}
+</form>
+
+{% if page_obj.object_list %}
+  <div class="card card-flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fichier</th>
+            <th>Client</th>
+            <th>Période</th>
+            <th>Pièce</th>
+            <th>Source</th>
+            <th>Déposé le</th>
+            <th class="cell-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for document in page_obj.object_list %}
+            <tr>
+              <td data-label="Fichier">
+                <div class="file-cell">
+                  <span class="doc-ico">{% icon "file" %}</span>
+                  <span>
+                    <a href="{% url 'document_download' document.pk %}">{{ document.original_name|truncatechars:42 }}</a>
+                    <small class="table-sub">{{ document.size|file_size }} · {{ document.extension|upper }}</small>
+                  </span>
+                </div>
+              </td>
+              <td data-label="Client">
+                <a href="{% url 'client_detail' document.period.client.pk %}?periode={{ document.period.period }}">
+                  {{ document.period.client.display_name }}
+                </a>
+              </td>
+              <td data-label="Période">{{ document.period.period|month_short }}</td>
+              <td data-label="Pièce">{{ document.item_code|item_label }}</td>
+              <td data-label="Source">
+                <span class="pill {% if document.source == 'client' %}pill-gold{% else %}pill-soft{% endif %}">
+                  {{ document.get_source_display }}
+                </span>
+              </td>
+              <td data-label="Déposé le">{{ document.uploaded_at|date:"d M Y" }}</td>
+              <td data-label="Actions" class="cell-right">
+                <div class="table-actions">
+                  <a class="icon-btn" href="{% url 'document_download' document.pk %}" title="Télécharger">{% icon "download" %}</a>
+                  <form method="post" action="{% url 'document_delete' document.pk %}" data-confirm="Supprimer définitivement « {{ document.original_name }} » ?">
+                    {% csrf_token %}
+                    <button class="icon-btn icon-btn-danger" type="submit" title="Supprimer">{% icon "trash" %}</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico">{% icon "folder" %}</span>
+    <h3>Aucun document</h3>
+    <p>Déposez une pièce depuis la fiche d’un client, ou partagez son portail pour que le client le fasse.</p>
+    <a class="btn btn-primary btn-sm" href="{% url 'clients' %}">{% icon "users" %} Ouvrir les clients</a>
+  </div>
+{% endif %}
+{% endblock %}

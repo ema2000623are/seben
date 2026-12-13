@@ -1,0 +1,77 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}Journal global · Console SaaS{% endblock %}
+{% block page_title %}Journal global{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "history" %} Audit de la plateforme</span>
+    <h2>Toutes les actions, toutes les entreprises</h2>
+    <p>Ce journal rassemble les actions des cabinets, des clients via le portail et de la plateforme. Il est en lecture seule.</p>
+  </div>
+</div>
+
+<form class="filter-bar filter-bar-wide" method="get">
+  <div class="search-field">
+    {% icon "search" %}
+    <input type="search" name="q" value="{{ query }}" placeholder="Action, détail, auteur, entreprise…" aria-label="Rechercher dans le journal">
+  </div>
+  <select name="cabinet" aria-label="Entreprise">
+    <option value="">Toutes les entreprises</option>
+    {% for item in cabinets %}
+      <option value="{{ item.pk }}" {% if cabinet_id == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">{% icon "filter" %} Filtrer</button>
+  {% if query or cabinet_id %}<a class="btn btn-ghost btn-sm" href="{% url 'platform_journal' %}">Réinitialiser</a>{% endif %}
+</form>
+
+{% if page_obj.object_list %}
+  <div class="card card-flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Entreprise</th>
+            <th>Action</th>
+            <th>Détail</th>
+            <th>Client</th>
+            <th>Auteur</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in page_obj.object_list %}
+            <tr>
+              <td data-label="Date">
+                <strong>{{ entry.created_at|date:"d M Y" }}</strong>
+                <small class="table-sub">{{ entry.created_at|date:"H:i" }}</small>
+              </td>
+              <td data-label="Entreprise">
+                <a href="{% url 'platform_tenant_detail' entry.cabinet.pk %}">{{ entry.cabinet.name }}</a>
+              </td>
+              <td data-label="Action">
+                <span class="pill {% if entry.action == 'Pièce vérifiée' or entry.action == 'Dossier validé' or entry.action == 'Document déposé' %}pill-green{% elif entry.action == 'Document supprimé' or entry.action == 'Client archivé' or entry.action == 'Abonnement suspendu' %}pill-danger{% elif entry.action == 'Relance WhatsApp' or entry.action == 'Accès support' %}pill-amber{% else %}pill-soft{% endif %}">
+                  {{ entry.action }}
+                </span>
+              </td>
+              <td data-label="Détail">{{ entry.detail|default:"—" }}</td>
+              <td data-label="Client">{{ entry.client.display_name|default:"—" }}</td>
+              <td data-label="Auteur">{{ entry.actor_name|default:"Système" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico">{% icon "history" %}</span>
+    <h3>Journal vide</h3>
+    <p>Aucune action ne correspond à ces filtres.</p>
+  </div>
+{% endif %}
+{% endblock %}

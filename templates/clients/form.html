@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}{% if mode == 'create' %}Nouveau client{% else %}Modifier {{ client.display_name }}{% endif %} · Sèbèn{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nouveau client{% else %}Modifier le client{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% if client %}{% url 'client_detail' client.pk %}?periode={{ period }}{% else %}{% url 'clients' %}{% endif %}">
+    {% icon "arrow-left" %}<span>Annuler</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'clients' %}">Clients</a>{% icon "chevron-right" %}
+  {% if client %}<a href="{% url 'client_detail' client.pk %}?periode={{ period }}">{{ client.display_name }}</a>{% icon "chevron-right" %}{% endif %}
+  <span>{% if mode == 'create' %}Nouveau{% else %}Modifier{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "briefcase" %} Dossier client</span>
+    <h2>{% if mode == 'create' %}Ouvrir un nouveau dossier{% else %}Mettre à jour la fiche{% endif %}</h2>
+    <p>Le régime fiscal détermine les pièces demandées chaque mois. Les champs facultatifs peuvent être complétés plus tard.</p>
+  </div>
+</div>
+
+<form method="post" class="form-layout">
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">1 · Identité</p><h2>Entreprise</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.short_name %}
+      {% include "partials/field.html" with field=form.legal_form %}
+      {% include "partials/field.html" with field=form.sector %}
+      {% include "partials/field.html" with field=form.regime %}
+      {% include "partials/field.html" with field=form.status %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">2 · Identifiants</p><h2>Formalités</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.nif %}
+      {% include "partials/field.html" with field=form.rccm %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">3 · Contact</p><h2>Interlocuteur</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.contact_name %}
+      {% include "partials/field.html" with field=form.phone %}
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.address %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">4 · Exploitation</p><h2>Activité et suivi</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.employees %}
+      {% include "partials/field.html" with field=form.started_on %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">5 · Portail</p><h2>Dépôt par le client</h2></div></div>
+    <div class="checkbox-row">
+      {{ form.portal_enabled }}
+      <div>
+        <label for="{{ form.portal_enabled.id_for_label }}">{{ form.portal_enabled.label }}</label>
+        <p class="field-help">{{ form.portal_enabled.help_text }}</p>
+      </div>
+    </div>
+    <p class="form-note">{% icon "shield" %} Le lien du portail sera généré automatiquement. Vous pourrez le copier depuis la fiche client.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">6 · Notes</p><h2>Contexte interne</h2></div></div>
+    {% include "partials/field.html" with field=form.notes %}
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% if client %}{% url 'client_detail' client.pk %}?periode={{ period }}{% else %}{% url 'clients' %}{% endif %}">Annuler</a>
+    <button class="btn btn-primary" type="submit">
+      {% icon "check" %} {% if mode == 'create' %}Créer le client{% else %}Enregistrer{% endif %}
+    </button>
+  </div>
+</form>
+{% endblock %}

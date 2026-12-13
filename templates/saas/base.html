@@ -1,0 +1,115 @@
+{% load seben_extras %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05281a">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Console SaaS{% endblock %} · {{ platform_settings.product_name|default:"Sèbèn" }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305281a'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23c9a227' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+  {% block head %}{% endblock %}
+</head>
+<body class="app-body platform-body">
+  <a class="skip-link" href="#view">Aller au contenu</a>
+  <div class="app">
+    <aside class="sidebar sidebar-platform" id="sidebar" aria-label="Navigation de la plateforme">
+      <a class="brand" href="{% url 'platform_dashboard' %}">
+        <span class="brand-glyph" aria-hidden="true">S</span>
+        <span class="brand-text">
+          <strong>{{ platform_settings.product_name|default:"Sèbèn" }}</strong>
+          <small>Console de la plateforme</small>
+        </span>
+      </a>
+
+      <span class="platform-badge">{% icon "crown" %} Super administrateur</span>
+
+      <nav class="nav" aria-label="Navigation principale">
+        <p class="nav-label">Pilotage</p>
+        <a class="nav-item {% if active_nav == 'platform_dashboard' %}is-active{% endif %}" href="{% url 'platform_dashboard' %}">
+          <span class="nav-ico">{% icon "dashboard" %}</span><span>Tableau de bord</span>
+        </a>
+        <a class="nav-item {% if active_nav == 'platform_tenants' %}is-active{% endif %}" href="{% url 'platform_tenants' %}">
+          <span class="nav-ico">{% icon "building" %}</span><span>Entreprises</span>
+        </a>
+        <a class="nav-item {% if active_nav == 'platform_plans' %}is-active{% endif %}" href="{% url 'platform_plans' %}">
+          <span class="nav-ico">{% icon "package" %}</span><span>Plans</span>
+        </a>
+        <a class="nav-item {% if active_nav == 'platform_payments' %}is-active{% endif %}" href="{% url 'platform_payments' %}">
+          <span class="nav-ico">{% icon "wallet" %}</span><span>Paiements</span>
+        </a>
+        <a class="nav-item {% if active_nav == 'platform_journal' %}is-active{% endif %}" href="{% url 'platform_journal' %}">
+          <span class="nav-ico">{% icon "history" %}</span><span>Journal global</span>
+        </a>
+
+        <p class="nav-label nav-label-spaced">Plateforme</p>
+        <a class="nav-item {% if active_nav == 'platform_settings' %}is-active{% endif %}" href="{% url 'platform_settings' %}">
+          <span class="nav-ico">{% icon "settings" %}</span><span>Paramètres</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="sidebar-note-icon">{% icon "shield" %}</span>
+        <p><strong>Console propriétaire</strong><br>Chaque entreprise est cloisonnée. Vous seul accordez les accès et les renouvellements.</p>
+      </div>
+
+      <div class="sidebar-user">
+        <span class="avatar avatar-sm tone-gold">{{ user.get_full_name|default:user.username|initials }}</span>
+        <span class="sidebar-user-text">
+          <strong>{{ user.get_full_name|default:user.username }}</strong>
+          <small>Propriétaire de la plateforme</small>
+        </span>
+        <form method="post" action="{% url 'logout' %}" class="logout-form">
+          {% csrf_token %}
+          <button class="icon-btn icon-btn-dark" type="submit" aria-label="Se déconnecter" title="Se déconnecter">{% icon "logout" %}</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="shell">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" type="button" data-action="toggle-menu" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false">{% icon "menu" %}</button>
+        <div class="topbar-title">
+          <span class="topbar-cabinet">Administration de la plateforme</span>
+          <h1>{% block page_title %}Tableau de bord{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}
+            <a class="btn btn-primary btn-sm" href="{% url 'platform_tenant_create' %}">{% icon "plus" %} Nouvelle entreprise</a>
+          {% endblock %}
+          <span class="avatar avatar-sm tone-gold topbar-avatar">{{ user.get_full_name|default:user.username|initials }}</span>
+        </div>
+      </header>
+
+      {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+          {% for message in messages %}
+            <div class="flash flash-{{ message.tags|default:'info' }}">
+              <span class="flash-ico">
+                {% if message.tags == 'success' %}{% icon "check-circle" %}
+                {% elif message.tags == 'error' %}{% icon "alert" %}
+                {% elif message.tags == 'warning' %}{% icon "alert" %}
+                {% else %}{% icon "info" %}{% endif %}
+              </span>
+              <p>{{ message }}</p>
+              <button class="flash-close" type="button" data-action="dismiss" aria-label="Fermer">{% icon "x" %}</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <main id="view" tabindex="-1">{% block content %}{% endblock %}</main>
+
+      <footer class="app-footer">
+        <span><strong>{{ platform_settings.product_name|default:"Sèbèn" }}</strong> · console SaaS · v{{ app_version }}</span>
+        <span>Les entreprises clientes ne voient jamais cette console.</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" data-action="close-menu" hidden></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,59 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}Paramètres · Console SaaS{% endblock %}
+{% block page_title %}Paramètres de la plateforme{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "settings" %} Configuration</span>
+    <h2>Marque et support</h2>
+    <p>Ces informations apparaissent sur la page de connexion, les pages d’abonnement et les reçus.</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">Identité</p><h2>Produit et assistance</h2></div></div>
+    <form method="post">
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      <div class="form-grid">
+        {% include "partials/field.html" with field=form.product_name %}
+        {% include "partials/field.html" with field=form.support_email %}
+        {% include "partials/field.html" with field=form.support_phone %}
+        {% include "partials/field.html" with field=form.trial_days %}
+      </div>
+      {% include "partials/field.html" with field=form.invoice_footer %}
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" type="submit">{% icon "check" %} Enregistrer</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">État</p><h2>Valeurs actives</h2></div></div>
+      <dl class="data-list">
+        <div><dt>Produit</dt><dd>{{ settings_obj.product_name }}</dd></div>
+        <div><dt>Essai</dt><dd>{{ settings_obj.trial_days }} jours</dd></div>
+        <div><dt>Téléphone</dt><dd>{{ settings_obj.support_phone|default:"—" }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ settings_obj.support_email|default:"—" }}</dd></div>
+        <div><dt>Mise à jour</dt><dd>{{ settings_obj.updated_at|date:"d M Y, H:i" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Accès technique</p><h2>Administration Django</h2></div></div>
+      <p class="card-sub">L’interface Django reste disponible pour les opérations exceptionnelles : utilisateurs, migrations de données, vérification des fichiers.</p>
+      <a class="btn btn-ghost btn-sm btn-block" href="/admin/" target="_blank" rel="noopener">{% icon "external" %} Ouvrir l’admin Django</a>
+    </section>
+
+    <section class="card card-soft">
+      <p class="eyebrow">{% icon "shield" %} Rappel de sécurité</p>
+      <p class="card-sub">Changez le mot de passe du super administrateur avant toute mise en ligne. En production, passez <code>DJANGO_DEBUG=0</code> et définissez une clé secrète dédiée.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

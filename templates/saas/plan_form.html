@@ -1,0 +1,64 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}{% if mode == 'create' %}Nouveau plan{% else %}Modifier {{ plan.name }}{% endif %} · Console SaaS{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nouveau plan{% else %}Modifier le plan{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'platform_plans' %}">{% icon "arrow-left" %} Plans</a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'platform_plans' %}">Plans</a>{% icon "chevron-right" %}
+  <span>{% if mode == 'create' %}Nouveau{% else %}{{ plan.name }}{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "package" %} Offre commerciale</span>
+    <h2>{% if mode == 'create' %}Créer un plan{% else %}Ajuster le plan{% endif %}</h2>
+    <p>Les modifications de prix s’appliquent aux nouveaux abonnements et aux renouvellements. Les limites sont vérifiées à chaque création de client.</p>
+  </div>
+</div>
+
+<form method="post" class="form-layout narrow">
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">1 · Identité</p><h2>Présentation</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.description %}
+      {% include "partials/field.html" with field=form.sort_order %}
+    </div>
+    <div class="checkbox-row">
+      {{ form.is_active }}
+      <div>
+        <label for="{{ form.is_active.id_for_label }}">{{ form.is_active.label }}</label>
+        <p class="field-help">Un plan désactivé n’apparaît plus dans le formulaire de création d’entreprise.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">2 · Tarif</p><h2>Prix et limites</h2></div></div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.price_fcfa %}
+      {% include "partials/field.html" with field=form.max_clients %}
+      {% include "partials/field.html" with field=form.max_users %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">3 · Contenu</p><h2>Fonctionnalités</h2></div></div>
+    {% include "partials/field.html" with field=form.features %}
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'platform_plans' %}">Annuler</a>
+    <button class="btn btn-primary" type="submit">{% icon "check" %} {% if mode == 'create' %}Créer le plan{% else %}Enregistrer{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

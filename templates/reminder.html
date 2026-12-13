@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Relance WhatsApp · {{ client.display_name }}{% endblock %}
+{% block page_title %}Relance WhatsApp{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'client_detail' client.pk %}?periode={{ period }}">
+    {% icon "arrow-left" %}<span>Retour au dossier</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'clients' %}">Clients</a>{% icon "chevron-right" %}
+  <a href="{% url 'client_detail' client.pk %}?periode={{ period }}">{{ client.display_name }}</a>{% icon "chevron-right" %}
+  <span>Relance</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "message" %} Message pré-rempli</span>
+    <h2>Relancer {{ client.display_name }}</h2>
+    <p>{{ overview.missing }} pièce{{ overview.missing|pluralize }} manquante{{ overview.missing|pluralize }} pour {{ overview.period_label }}. Le message reprend automatiquement la liste et le lien de dépôt.</p>
+  </div>
+</div>
+
+<div class="reminder-grid">
+  <section class="card">
+    <div class="card-head">
+      <div><p class="eyebrow">Aperçu</p><h2>Message WhatsApp</h2></div>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#reminderMessage">{% icon "copy" %} Copier</button>
+    </div>
+    <textarea class="message-preview" id="reminderMessage" readonly rows="15">{{ message }}</textarea>
+
+    <div class="reminder-actions">
+      {% if wa_url %}
+        <a class="btn btn-whatsapp" href="{{ wa_url }}" target="_blank" rel="noopener"
+           data-reminder-log="{% url 'reminder_sent' client.pk %}"
+           data-period="{{ period }}">
+          {% icon "message" %} Ouvrir WhatsApp
+        </a>
+        <span class="reminder-hint" data-reminder-status>La relance sera enregistrée automatiquement.</span>
+      {% else %}
+        <div class="form-alert">
+          <p>{% icon "alert" %} Ce client n’a pas de numéro de téléphone valide. Ajoutez-le dans sa fiche avant de relancer.</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{% url 'client_update' client.pk %}">{% icon "edit" %} Compléter la fiche</a>
+      {% endif %}
+    </div>
+
+    {% if wa_url %}
+      <form method="post" action="{% url 'reminder_sent' client.pk %}" class="manual-reminder">
+        {% csrf_token %}
+        <input type="hidden" name="period" value="{{ period }}">
+        <button class="link-muted" type="submit">{% icon "check" %} Marquer comme relancée sans ouvrir WhatsApp</button>
+      </form>
+    {% endif %}
+  </section>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Destinataire</p><h2>Coordonnées</h2></div></div>
+      <dl class="data-list">
+        <div><dt>Contact</dt><dd>{{ client.contact_name|default:client.display_name }}</dd></div>
+        <div><dt>Téléphone</dt><dd>{{ client.phone|default:"—" }}</dd></div>
+        <div><dt>Période</dt><dd>{{ period_label }}</dd></div>
+        <div><dt>Manquantes</dt><dd>{% if overview.missing %}<span class="tone-danger">{{ overview.missing }}</span>{% else %}<span class="tone-green">0</span>{% endif %}</dd></div>
+      </dl>
+      <p class="form-note">{{ last_reminder }}</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Self-service</p><h2>Lien de dépôt</h2></div></div>
+      <p class="card-sub">Le client peut déposer ses pièces sans compte. Le lien est déjà dans le message.</p>
+      <div class="copy-field">
+        <input type="text" value="{{ portal_url }}" readonly aria-label="Lien du portail" data-copy-source>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target=".copy-field input">{% icon "copy" %}</button>
+      </div>
+      <a class="link-arrow" href="{{ portal_url }}" target="_blank" rel="noopener">Tester le portail {% icon "external" %}</a>
+    </section>
+
+    <section class="card card-soft">
+      <p class="eyebrow">{% icon "shield" %} Mode d’envoi</p>
+      <p class="card-sub">Sèbèn n’envoie pas de message à votre place : WhatsApp s’ouvre avec le texte prêt. Vous gardez le contrôle et le client reçoit un message venant de votre numéro.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

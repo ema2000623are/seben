@@ -1,0 +1,175 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}Console SaaS{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-text">
+    <span class="eyebrow">{% icon "crown" %} Console propriétaire · {{ today|date:"l j F Y" }}</span>
+    <h2>Pilotez vos entreprises clientes.</h2>
+    <p>{{ active_count }} espace{{ active_count|pluralize }} actif{{ active_count|pluralize }} sur {{ tenant_count }}, {{ total_clients }} client{{ total_clients|pluralize }} final{{ total_clients|pluralize }} suivi{{ total_clients|pluralize }}.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-gold" href="{% url 'platform_tenant_create' %}">{% icon "plus" %} Ouvrir une entreprise</a>
+    <a class="btn btn-ghost btn-light" href="{% url 'platform_payments' %}">{% icon "wallet" %} Encaissements</a>
+  </div>
+</section>
+
+<div class="kpi-grid kpi-grid-5">
+  <article class="kpi-card kpi-dark">
+    <span class="kpi-ico tone-gold">{% icon "trending-up" %}</span>
+    <div><p class="kpi-label">Revenu récurrent</p><p class="kpi-value">{{ mrr|fcfa }}</p><p class="kpi-hint">par mois, abonnements actifs</p></div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-ico tone-green">{% icon "building" %}</span>
+    <div><p class="kpi-label">Entreprises actives</p><p class="kpi-value">{{ active_count }}</p><p class="kpi-hint">dont {{ trial_count }} en essai</p></div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-ico tone-amber">{% icon "clock" %}</span>
+    <div><p class="kpi-label">À renouveler</p><p class="kpi-value">{{ expiring|length }}</p><p class="kpi-hint">dans les 7 prochains jours</p></div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-ico tone-green">{% icon "wallet" %}</span>
+    <div><p class="kpi-label">Encaissé ce mois</p><p class="kpi-value">{{ revenue_month|fcfa }}</p><p class="kpi-hint">paiements enregistrés</p></div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-ico tone-danger">{% icon "alert" %}</span>
+    <div><p class="kpi-label">À traiter</p><p class="kpi-value">{{ attention_count }}</p><p class="kpi-hint">expirés, suspendus ou sans plan</p></div>
+  </article>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card card-span-2">
+    <div class="card-head">
+      <div><p class="eyebrow">Portefeuille</p><h2>Entreprises clientes</h2></div>
+      <a class="link-arrow" href="{% url 'platform_tenants' %}">Toutes les entreprises {% icon "arrow-right" %}</a>
+    </div>
+    {% if rows %}
+      <div class="table-wrap">
+        <table class="data-table data-table-compact">
+          <thead><tr><th>Entreprise</th><th>Plan</th><th>Statut</th><th>Fin</th><th>Clients</th><th></th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td data-label="Entreprise">
+                  <a class="table-client" href="{% url 'platform_tenant_detail' row.cabinet.pk %}">
+                    <span class="avatar avatar-xs {% if row.state == 'active' %}tone-green{% elif row.state == 'trial' %}tone-gold{% else %}tone-danger{% endif %}">{{ row.cabinet.name|initials }}</span>
+                    <span><strong>{{ row.cabinet.name }}</strong><small class="table-sub">{{ row.cabinet.city }}</small></span>
+                  </a>
+                </td>
+                <td data-label="Plan">{{ row.subscription.plan.name|default:"—" }}</td>
+                <td data-label="Statut">
+                  <span class="pill pill-{{ row.state|state_tone }}">{{ row.state|state_label }}</span>
+                </td>
+                <td data-label="Fin">
+                  {% if row.subscription %}
+                    {{ row.subscription.ends_on|date:"d M Y" }}
+                    <small class="table-sub">{{ row.days_left }} j</small>
+                  {% else %}—{% endif %}
+                </td>
+                <td data-label="Clients">{{ row.cabinet.client_count|default:"—" }}</td>
+                <td class="cell-right"><a class="icon-btn" href="{% url 'platform_tenant_detail' row.cabinet.pk %}">{% icon "chevron-right" %}</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state compact">
+        <span class="empty-ico">{% icon "building" %}</span>
+        <h3>Aucune entreprise</h3>
+        <p>Créez le premier espace client pour démarrer.</p>
+        <a class="btn btn-primary btn-sm" href="{% url 'platform_tenant_create' %}">{% icon "plus" %} Ouvrir une entreprise</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">Attention</p><h2>Renouvellements</h2></div></div>
+    {% if expiring %}
+      <ul class="renew-list">
+        {% for row in expiring %}
+          <li>
+            <span class="renew-days tone-{% if row.days_left <= 2 %}danger{% else %}amber{% endif %}">
+              <strong>{{ row.days_left }}</strong><small>jours</small>
+            </span>
+            <span class="renew-main">
+              <a href="{% url 'platform_tenant_detail' row.cabinet.pk %}">{{ row.cabinet.name }}</a>
+              <small>{{ row.subscription.plan.name }} · {{ row.subscription.ends_on|date:"d M Y" }}</small>
+            </span>
+            <a class="btn btn-ghost btn-xs" href="{% url 'platform_tenant_subscription' row.cabinet.pk %}">Prolonger</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% elif attention %}
+      <ul class="renew-list">
+        {% for row in attention %}
+          <li>
+            <span class="renew-days tone-danger"><strong>!</strong><small>{{ row.state|state_label }}</small></span>
+            <span class="renew-main"><a href="{% url 'platform_tenant_detail' row.cabinet.pk %}">{{ row.cabinet.name }}</a><small>{{ row.subscription.plan.name|default:"Sans plan" }}</small></span>
+            <a class="btn btn-ghost btn-xs" href="{% url 'platform_tenant_detail' row.cabinet.pk %}">Voir</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state compact">
+        <span class="empty-ico tone-green">{% icon "check-circle" %}</span>
+        <h3>Tout est à jour</h3>
+        <p>Aucun abonnement ne demande d’action immédiate.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">Encaissements</p><h2>Derniers paiements</h2></div><a class="link-arrow" href="{% url 'platform_payments' %}">Tout voir</a></div>
+    {% if recent_payments %}
+      <ul class="payment-list">
+        {% for payment in recent_payments %}
+          <li>
+            <span><strong>{{ payment.amount_fcfa|fcfa }}</strong><small>{{ payment.cabinet.name }} · {{ payment.get_method_display }}</small></span>
+            <span class="payment-date">{{ payment.paid_on|date:"d M" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Aucun paiement enregistré pour le moment.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">Activité</p><h2>Journal global</h2></div><a class="link-arrow" href="{% url 'platform_journal' %}">Tout voir</a></div>
+    {% if recent_activity %}
+      <ul class="timeline timeline-compact">
+        {% for entry in recent_activity %}
+          <li>
+            <span class="timeline-dot tone-neutral"></span>
+            <div><p><strong>{{ entry.action }}</strong> · {{ entry.cabinet.name }}</p><small>{{ entry.actor_name }}{% if entry.client %} · {{ entry.client.display_name }}{% endif %}</small></div>
+            <time>{{ entry.created_at|date:"d M, H:i" }}</time>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Aucune activité.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">Offre</p><h2>Répartition des plans</h2></div><a class="icon-link" href="{% url 'platform_plans' %}">{% icon "arrow-right" %}</a></div>
+    {% if plan_counts %}
+      <div class="split-bars">
+        {% for name, count in plan_counts %}
+          <div class="split-row">
+            <span class="split-label">{{ name }}</span>
+            <span class="split-value">{{ count }}</span>
+            <span class="split-bar"><span class="tone-green" style="width: {% if active_count %}{% widthratio count active_count 100 %}{% else %}0{% endif %}%"></span></span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Aucun abonnement actif.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

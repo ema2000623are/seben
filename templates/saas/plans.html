@@ -1,0 +1,74 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}Plans · Console SaaS{% endblock %}
+{% block page_title %}Plans commerciaux{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-primary btn-sm" href="{% url 'platform_plan_create' %}">{% icon "plus" %} Nouveau plan</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "package" %} Offre</span>
+    <h2>{{ plans|length }} plan{{ plans|length|pluralize }}</h2>
+    <p>Les plans déterminent le prix affiché et les limites de clients et d’utilisateurs. Les plans désactivés restent attachés aux abonnements existants.</p>
+  </div>
+</div>
+
+{% if plans %}
+  <div class="plan-grid">
+    {% for plan in plans %}
+      <article class="plan-card {% if not plan.is_active %}is-inactive{% endif %}">
+        <div class="plan-card-head">
+          <div>
+            <span class="eyebrow">{% if plan.sort_order %}#{{ plan.sort_order }}{% else %}Plan{% endif %}</span>
+            <h2>{{ plan.name }}</h2>
+            {% if plan.description %}<p>{{ plan.description }}</p>{% endif %}
+          </div>
+          <span class="pill {% if plan.is_active %}pill-green{% else %}pill-gray{% endif %}">
+            {% if plan.is_active %}Proposé{% else %}Désactivé{% endif %}
+          </span>
+        </div>
+
+        <p class="plan-price">{{ plan.price_fcfa|fcfa }}<small>/ mois</small></p>
+
+        <dl class="plan-facts">
+          <div><dt>Clients</dt><dd>{{ plan.clients_label }}</dd></div>
+          <div><dt>Utilisateurs</dt><dd>{{ plan.users_label }}</dd></div>
+          <div><dt>Abonnés</dt><dd>{{ plan.subscriber_count }}</dd></div>
+        </dl>
+
+        {% if plan.feature_list %}
+          <ul class="feature-inline">
+            {% for feature in plan.feature_list %}<li>{% icon "check" %} {{ feature }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+
+        <div class="plan-actions">
+          <a class="btn btn-ghost btn-sm" href="{% url 'platform_plan_edit' plan.pk %}">{% icon "edit" %} Modifier</a>
+          <form method="post" action="{% url 'platform_plan_toggle' plan.pk %}" data-confirm="{% if plan.is_active %}Désactiver {{ plan.name }} ? Il ne sera plus proposé aux nouvelles entreprises.{% else %}Réactiver {{ plan.name }} ?{% endif %}">
+            {% csrf_token %}
+            <button class="btn {% if plan.is_active %}btn-danger-ghost{% else %}btn-ghost{% endif %} btn-sm" type="submit">
+              {% if plan.is_active %}{% icon "x-circle" %} Désactiver{% else %}{% icon "check-circle" %} Réactiver{% endif %}
+            </button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico">{% icon "package" %}</span>
+    <h3>Aucun plan</h3>
+    <p>Créez au moins un plan avant d’ouvrir une entreprise.</p>
+    <a class="btn btn-primary btn-sm" href="{% url 'platform_plan_create' %}">{% icon "plus" %} Créer un plan</a>
+  </div>
+{% endif %}
+
+<div class="notice">
+  {% icon "info" %}
+  <p>Proposition de grille pour le marché malien : Essentiel à 15 000 FCFA (10 clients), Pro à 30 000 FCFA (40 clients), Cabinet+ à 60 000 FCFA (illimité). À ajuster après les premiers entretiens.</p>
+</div>
+{% endblock %}

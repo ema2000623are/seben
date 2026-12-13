@@ -1,0 +1,110 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}Entreprises · Console SaaS{% endblock %}
+{% block page_title %}Entreprises{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "building" %} Portefeuille SaaS</span>
+    <h2>{{ total }} entreprise{{ total|pluralize }} cliente{{ total|pluralize }}</h2>
+    <p>Chaque entreprise possède son espace isolé, ses utilisateurs et son abonnement.</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{% url 'platform_tenant_create' %}">{% icon "plus" %} Nouvelle entreprise</a>
+</div>
+
+<form class="filter-bar filter-bar-wide" method="get">
+  <div class="search-field">
+    {% icon "search" %}
+    <input type="search" name="q" value="{{ query }}" placeholder="Nom, ville, e-mail, téléphone…" aria-label="Rechercher une entreprise">
+  </div>
+  <select name="etat" aria-label="Statut">
+    <option value="">Tous les statuts</option>
+    {% for value, label in states %}
+      <option value="{{ value }}" {% if state_filter == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="plan" aria-label="Plan">
+    <option value="">Tous les plans</option>
+    {% for plan in plans %}
+      <option value="{{ plan.pk }}" {% if plan_filter == plan.pk|stringformat:"s" %}selected{% endif %}>{{ plan.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">{% icon "filter" %} Filtrer</button>
+  {% if query or state_filter or plan_filter %}<a class="btn btn-ghost btn-sm" href="{% url 'platform_tenants' %}">Réinitialiser</a>{% endif %}
+</form>
+
+{% if page_obj.object_list %}
+  <div class="card card-flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Entreprise</th>
+            <th>Plan</th>
+            <th>Abonnement</th>
+            <th>Usage</th>
+            <th>Dernière échéance</th>
+            <th class="cell-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in page_obj.object_list %}
+            <tr>
+              <td data-label="Entreprise">
+                <a class="table-client" href="{% url 'platform_tenant_detail' row.cabinet.pk %}">
+                  <span class="avatar avatar-xs {% if row.state == 'active' %}tone-green{% elif row.state == 'trial' %}tone-gold{% else %}tone-danger{% endif %}">{{ row.cabinet.name|initials }}</span>
+                  <span>
+                    <strong>{{ row.cabinet.name }}</strong>
+                    <small class="table-sub">{{ row.cabinet.city }}{% if row.cabinet.email %} · {{ row.cabinet.email }}{% endif %}</small>
+                  </span>
+                </a>
+              </td>
+              <td data-label="Plan">
+                {% if row.subscription %}
+                  <strong>{{ row.subscription.plan.name }}</strong>
+                  <small class="table-sub">{{ row.subscription.plan.price_fcfa|fcfa }}/mois</small>
+                {% else %}
+                  <span class="pill pill-gray">Sans plan</span>
+                {% endif %}
+              </td>
+              <td data-label="Abonnement">
+                <span class="pill pill-{{ row.state|state_tone }}">{{ row.state|state_label }}</span>
+                {% if row.subscription %}
+                  <small class="table-sub">{{ row.subscription.ends_on|date:"d M Y" }} · {{ row.days_left }} j</small>
+                {% endif %}
+              </td>
+              <td data-label="Usage">
+                <span class="usage-inline"><strong>{{ row.cabinet.client_count }}</strong> clients</span>
+                <small class="table-sub">{{ row.cabinet.member_count }} utilisateur{{ row.cabinet.member_count|pluralize }}</small>
+              </td>
+              <td data-label="Échéance">{{ row.subscription.ends_on|date:"d M Y"|default:"—" }}</td>
+              <td data-label="Actions" class="cell-right">
+                <div class="table-actions">
+                  <a class="icon-btn" href="{% url 'platform_tenant_detail' row.cabinet.pk %}" title="Ouvrir la fiche">{% icon "eye" %}</a>
+                  {% if row.subscription %}
+                    <a class="icon-btn" href="{% url 'platform_tenant_subscription' row.cabinet.pk %}" title="Gérer l’abonnement">{% icon "credit-card" %}</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico">{% icon "building" %}</span>
+    <h3>Aucune entreprise</h3>
+    <p>{% if query or state_filter or plan_filter %}Aucun résultat pour ces filtres.{% else %}Ouvrez le premier espace client de la plateforme.{% endif %}</p>
+    {% if query or state_filter or plan_filter %}
+      <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenants' %}">Effacer les filtres</a>
+    {% else %}
+      <a class="btn btn-primary btn-sm" href="{% url 'platform_tenant_create' %}">{% icon "plus" %} Nouvelle entreprise</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

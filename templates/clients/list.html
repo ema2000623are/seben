@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Clients · Sèbèn{% endblock %}
+{% block page_title %}Clients{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'export_clients_csv' %}?periode={{ period }}">
+    {% icon "download" %}<span>Export CSV</span>
+  </a>
+  <a class="btn btn-primary btn-sm" href="{% url 'client_create' %}">
+    {% icon "plus" %}<span>Nouveau client</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "users" %} Portefeuille</span>
+    <h2>{{ counts.tous }} client{{ counts.tous|pluralize }} suivi{{ counts.tous|pluralize }}</h2>
+    <p>Chaque fiche rassemble les pièces, les échéances et l’historique du dossier.</p>
+  </div>
+</div>
+
+<nav class="filter-tabs" aria-label="Filtrer par statut">
+  <a class="filter-tab {% if status_filter == 'actif' %}is-active{% endif %}" href="?{% query_string statut='actif' page='' %}">
+    Actifs <span>{{ counts.actif }}</span>
+  </a>
+  <a class="filter-tab {% if status_filter == 'archive' %}is-active{% endif %}" href="?{% query_string statut='archive' page='' %}">
+    Archivés <span>{{ counts.archive }}</span>
+  </a>
+  <a class="filter-tab {% if status_filter == 'tous' %}is-active{% endif %}" href="?{% query_string statut='tous' page='' %}">
+    Tous <span>{{ counts.tous }}</span>
+  </a>
+</nav>
+
+<form class="filter-bar" method="get">
+  <input type="hidden" name="statut" value="{{ status_filter }}">
+  <div class="search-field">
+    {% icon "search" %}
+    <input type="search" name="q" value="{{ query }}" placeholder="Nom, contact, téléphone, NIF…" aria-label="Rechercher un client">
+  </div>
+  <select name="regime" aria-label="Régime fiscal">
+    <option value="">Tous les régimes</option>
+    <option value="reel" {% if regime == 'reel' %}selected{% endif %}>Bénéfice réel</option>
+    <option value="synthetique" {% if regime == 'synthetique' %}selected{% endif %}>Impôt synthétique</option>
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">Filtrer</button>
+  {% if query or regime %}
+    <a class="btn btn-ghost btn-sm" href="?statut={{ status_filter }}">Réinitialiser</a>
+  {% endif %}
+</form>
+
+{% if rows %}
+  <div class="client-grid">
+    {% for row in rows %}
+      <a class="client-card {% if row.client.status == 'archive' %}is-archived{% endif %}" href="{% url 'client_detail' row.client.pk %}?periode={{ period }}">
+        <div class="client-card-head">
+          <span class="avatar avatar-lg {% if row.client.regime == 'reel' %}tone-green{% else %}tone-gold{% endif %}">
+            {{ row.client.display_name|initials }}
+          </span>
+          <span class="client-card-title">
+            <strong>{{ row.client.display_name }}</strong>
+            <small>{{ row.client.get_legal_form_display }} · {{ row.client.sector }}</small>
+          </span>
+          <span class="client-card-chevron">{% icon "chevron-right" %}</span>
+        </div>
+
+        <div class="client-card-tags">
+          <span class="pill pill-soft">{{ row.client.get_regime_display }}</span>
+          {% if row.client.status == 'archive' %}<span class="pill pill-gray">Archivé</span>{% endif %}
+          {% if row.overview.missing %}
+            <span class="pill pill-danger">{{ row.overview.missing }} manquante{{ row.overview.missing|pluralize }}</span>
+          {% elif row.overview.received %}
+            <span class="pill pill-amber">{{ row.overview.received }} à vérifier</span>
+          {% else %}
+            <span class="pill pill-green">Dossier à jour</span>
+          {% endif %}
+        </div>
+
+        <div class="client-card-progress">
+          <div class="progress">
+            <span class="progress-verified" style="width: {{ row.overview.verified_pct }}%"></span>
+            <span class="progress-received" style="width: {{ row.overview.received_pct }}%"></span>
+          </div>
+          <span>{{ row.overview.score }}%</span>
+        </div>
+
+        <div class="client-card-foot">
+          <span>{% icon "phone" %} {{ row.client.phone|default:"Sans téléphone" }}</span>
+          <span>{% icon "folder" %} {{ row.overview.documents_count }} fichier{{ row.overview.documents_count|pluralize }}</span>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico">{% icon "search" %}</span>
+    <h3>Aucun client trouvé</h3>
+    {% if query or regime %}
+      <p>Aucune fiche ne correspond à ces filtres.</p>
+      <a class="btn btn-ghost btn-sm" href="?statut={{ status_filter }}">Effacer les filtres</a>
+    {% else %}
+      <p>Créez votre premier dossier client pour lancer la collecte des pièces.</p>
+      <a class="btn btn-primary btn-sm" href="{% url 'client_create' %}">{% icon "plus" %} Nouveau client</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

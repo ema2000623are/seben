@@ -1,0 +1,63 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}Paiement · {{ cabinet.name }}{% endblock %}
+{% block page_title %}Enregistrer un paiement{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenant_detail' cabinet.pk %}">{% icon "arrow-left" %} Fiche entreprise</a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'platform_tenants' %}">Entreprises</a>{% icon "chevron-right" %}
+  <a href="{% url 'platform_tenant_detail' cabinet.pk %}">{{ cabinet.name }}</a>{% icon "chevron-right" %}
+  <span>Paiement</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "wallet" %} Encaissement</span>
+    <h2>{{ cabinet.name }}</h2>
+    <p>Ce paiement est enregistré dans l’historique du cabinet. Il ne prolonge pas automatiquement l’abonnement.</p>
+  </div>
+</div>
+
+<div class="form-layout narrow">
+  <section class="card">
+    <div class="card-head">
+      <div><p class="eyebrow">Reçu</p><h2>Détails du paiement</h2></div>
+      {% if subscription %}<span class="pill pill-soft">{{ subscription.plan.name }}</span>{% endif %}
+    </div>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      <div class="form-grid">
+        {% include "partials/field.html" with field=form.amount_fcfa %}
+        {% include "partials/field.html" with field=form.method %}
+        {% include "partials/field.html" with field=form.paid_on %}
+        {% include "partials/field.html" with field=form.reference %}
+      </div>
+      {% include "partials/field.html" with field=form.note %}
+      <div class="form-actions">
+        <a class="btn btn-ghost" href="{% url 'platform_tenant_detail' cabinet.pk %}">Annuler</a>
+        <button class="btn btn-primary" type="submit">{% icon "check" %} Enregistrer le paiement</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Rappel</p><h2>Prolonger en même temps</h2></div></div>
+      <p class="card-sub">Si le paiement correspond à un renouvellement, utilisez plutôt l’écran d’abonnement : les mois et le paiement sont enregistrés ensemble.</p>
+      {% if subscription %}
+        <a class="btn btn-ghost btn-sm btn-block" href="{% url 'platform_tenant_subscription' cabinet.pk %}">{% icon "credit-card" %} Gérer l’abonnement</a>
+      {% endif %}
+    </section>
+    <section class="card card-soft">
+      <p class="eyebrow">{% icon "info" %} Traçabilité</p>
+      <p class="card-sub">Chaque paiement conserve son auteur, la date de saisie et la référence Mobile Money ou bancaire.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

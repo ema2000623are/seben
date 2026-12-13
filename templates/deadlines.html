@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Échéances · Sèbèn{% endblock %}
+{% block page_title %}Échéances{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "calendar" %} {{ period_label }}</span>
+    <h2>Calendrier des obligations</h2>
+    <p>Dates calculées à partir des paramètres du cabinet. Le statut dépend de la pièce justificative vérifiée.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{% url 'settings' %}#echeances">{% icon "settings" %} Paramétrer</a>
+</div>
+
+<div class="kpi-grid kpi-grid-4">
+  <article class="kpi-card kpi-compact">
+    <span class="kpi-ico tone-danger">{% icon "alert" %}</span>
+    <div><p class="kpi-label">En retard</p><p class="kpi-value">{{ summary.late }}</p></div>
+  </article>
+  <article class="kpi-card kpi-compact">
+    <span class="kpi-ico tone-amber">{% icon "clock" %}</span>
+    <div><p class="kpi-label">Cette semaine</p><p class="kpi-value">{{ summary.week }}</p></div>
+  </article>
+  <article class="kpi-card kpi-compact">
+    <span class="kpi-ico tone-neutral">{% icon "calendar" %}</span>
+    <div><p class="kpi-label">En attente</p><p class="kpi-value">{{ summary.waiting }}</p></div>
+  </article>
+  <article class="kpi-card kpi-compact">
+    <span class="kpi-ico tone-green">{% icon "check-circle" %}</span>
+    <div><p class="kpi-label">À jour</p><p class="kpi-value">{{ summary.ok }}</p></div>
+  </article>
+</div>
+
+<form class="filter-bar" method="get">
+  <label class="inline-label" for="horizon">Horizon</label>
+  <select id="horizon" name="horizon">
+    <option value="open" {% if horizon == 'open' %}selected{% endif %}>Tout ce qui reste à faire</option>
+    <option value="late" {% if horizon == 'late' %}selected{% endif %}>En retard</option>
+    <option value="week" {% if horizon == 'week' %}selected{% endif %}>Dans les 7 jours</option>
+    <option value="month" {% if horizon == 'month' %}selected{% endif %}>Dans les 30 jours</option>
+    <option value="all" {% if horizon == 'all' %}selected{% endif %}>Tout</option>
+  </select>
+  <label class="inline-label" for="type">Obligation</label>
+  <select id="type" name="type">
+    <option value="">Toutes</option>
+    {% for value, label in deadline_types %}
+      <option value="{{ value }}" {% if code == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">{% icon "filter" %} Filtrer</button>
+  <span class="filter-count">{{ count }} ligne{{ count|pluralize }} affichée{{ count|pluralize }} sur {{ total }}</span>
+</form>
+
+{% if groups %}
+  <div class="deadline-groups">
+    {% for group in groups %}
+      <section class="deadline-group">
+        <header class="deadline-group-head">
+          <span class="deadline-group-date">{{ group.due|date:"l j F Y" }}</span>
+          <span>{{ group.rows|length }} obligation{{ group.rows|length|pluralize }}</span>
+        </header>
+        <div class="card card-flush">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Obligation</th>
+                  <th>Pièce attendue</th>
+                  <th>Statut</th>
+                  <th class="cell-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in group.rows %}
+                  <tr>
+                    <td data-label="Client">
+                      <a class="table-client" href="{% url 'client_detail' row.client.pk %}?periode={{ period }}">
+                        <span class="avatar avatar-xs {% if row.client.regime == 'reel' %}tone-green{% else %}tone-gold{% endif %}">{{ row.client.display_name|initials }}</span>
+                        <span>{{ row.client.display_name }}</span>
+                      </a>
+                    </td>
+                    <td data-label="Obligation">
+                      <strong>{{ row.label }}</strong>
+                      <small class="table-sub">{{ row.frequency }}</small>
+                    </td>
+                    <td data-label="Pièce">{{ row.item_code|item_label }}</td>
+                    <td data-label="Statut">
+                      <span class="pill pill-{{ row.state|deadline_tone }}">{{ row.state|state_label }}</span>
+                      <small class="table-sub">{{ row.timing }}</small>
+                    </td>
+                    <td data-label="Action" class="cell-right">
+                      <a class="btn btn-ghost btn-xs" href="{% url 'client_detail' row.client.pk %}?periode={{ period }}#item-{{ row.item_code }}">
+                        Ouvrir {% icon "arrow-right" %}
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico tone-green">{% icon "check-circle" %}</span>
+    <h3>Aucune échéance sur ce filtre</h3>
+    <p>Essayez « Tout » pour voir l’ensemble des obligations de la période.</p>
+    <a class="btn btn-ghost btn-sm" href="?horizon=all">Afficher tout</a>
+  </div>
+{% endif %}
+
+<div class="notice">
+  {% icon "info" %}
+  <p>Les dates sont indicatives et paramétrables. La TVA est calculée pour les régimes réels, l’ITS et l’INPS selon l’effectif déclaré. Vérifiez toujours les textes en vigueur auprès de la DGI et de l’INPS.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Abonnement · Sèbèn{% endblock %}
+{% block page_title %}Abonnement{% endblock %}
+
+{% block topbar_actions %}
+  {% if not blocked and cabinet %}<a class="btn btn-ghost btn-sm" href="{% url 'dashboard' %}">{% icon "dashboard" %} Tableau de bord</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "credit-card" %} Votre accès</span>
+    <h2>Votre abonnement · {{ cabinet.name|default:"Sèbèn" }}</h2>
+    <p>Les abonnements sont accordés et renouvelés par l’administrateur de la plateforme.</p>
+  </div>
+</div>
+
+{% if blocked %}
+  <div class="notice notice-danger notice-lg">
+    {% icon "alert" %}
+    <div>
+      <strong>
+        {% if subscription_state == 'expired' %}Votre abonnement a expiré.
+        {% elif subscription_state == 'suspended' %}Votre accès est suspendu.
+        {% elif subscription_state == 'cancelled' %}Votre abonnement est résilié.
+        {% elif not cabinet %}Votre compte n’est rattaché à aucune entreprise.
+        {% else %}Aucun abonnement actif.{% endif %}
+      </strong>
+      <p>
+        {% if not cabinet %}
+          Demandez à l’administrateur de rattacher votre compte à une entreprise.
+        {% else %}
+          Contactez l’administrateur pour renouveler ou réactiver votre accès. Vos données restent conservées.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+{% endif %}
+
+{% if cabinet %}
+  <div class="billing-grid">
+    <section class="card billing-main">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Plan actuel</p>
+          <h2>{{ subscription.plan.name|default:"Aucun plan" }}</h2>
+        </div>
+        <span class="pill pill-{{ subscription_state|state_tone }}">{{ subscription_state|state_label }}</span>
+      </div>
+
+      {% if subscription %}
+        <div class="billing-hero">
+          <div>
+            <span class="stat-label">Fin de période</span>
+            <strong>{{ subscription.ends_on|date:"j F Y" }}</strong>
+            <span class="billing-days">
+              {% if subscription.days_left >= 0 %}
+                {{ subscription.days_left }} jour{{ subscription.days_left|pluralize }} restant{{ subscription.days_left|pluralize }}
+              {% else %}
+                Échéance dépassée
+              {% endif %}
+            </span>
+          </div>
+          <div>
+            <span class="stat-label">Prix du plan</span>
+            <strong>{{ subscription.plan.price_fcfa|fcfa }}</strong>
+            <span class="billing-days">par mois</span>
+          </div>
+          <div>
+            <span class="stat-label">Début</span>
+            <strong>{{ subscription.starts_on|date:"j F Y" }}</strong>
+            <span class="billing-days">Mensuel</span>
+          </div>
+        </div>
+
+        <div class="usage-grid">
+          <div class="usage-card">
+            <div class="usage-head"><span>Clients actifs</span><strong>{{ subscription.clients_used }} / {{ subscription.plan.clients_label }}</strong></div>
+            <div class="progress"><span class="progress-verified" style="width: {{ subscription.clients_usage_pct }}%"></span></div>
+          </div>
+          <div class="usage-card">
+            <div class="usage-head"><span>Utilisateurs</span><strong>{{ subscription.users_used }} / {{ subscription.plan.users_label }}</strong></div>
+            <div class="progress"><span class="progress-verified" style="width: {{ subscription.users_usage_pct }}%"></span></div>
+          </div>
+        </div>
+
+        {% if subscription.plan.feature_list %}
+          <div class="feature-list">
+            <p class="eyebrow">Inclus dans votre plan</p>
+            <ul>
+              {% for feature in subscription.plan.feature_list %}
+                <li>{% icon "check" %} {{ feature }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="muted">Aucun abonnement n’est encore configuré pour cette entreprise.</p>
+      {% endif %}
+    </section>
+
+    <aside class="detail-side">
+      <section class="card support-card">
+        <div class="card-head compact"><div><p class="eyebrow">Assistance</p><h2>Parler à l’administrateur</h2></div></div>
+        <p class="card-sub">Le renouvellement, le changement de plan et les paiements sont gérés par {{ platform_settings.product_name|default:"Sèbèn" }}.</p>
+        <dl class="data-list">
+          {% if platform_settings.support_phone %}<div><dt>Téléphone</dt><dd>{{ platform_settings.support_phone }}</dd></div>{% endif %}
+          {% if platform_settings.support_email %}<div><dt>E-mail</dt><dd>{{ platform_settings.support_email }}</dd></div>{% endif %}
+        </dl>
+        {% if support_wa %}
+          <a class="btn btn-whatsapp btn-block" href="{{ support_wa }}" target="_blank" rel="noopener">{% icon "message" %} Contacter sur WhatsApp</a>
+        {% elif platform_settings.support_email %}
+          <a class="btn btn-primary btn-block" href="mailto:{{ platform_settings.support_email }}">{% icon "mail" %} Écrire au support</a>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <div class="card-head compact"><div><p class="eyebrow">Historique</p><h2>Paiements</h2></div></div>
+        {% if payments %}
+          <ul class="payment-list">
+            {% for payment in payments %}
+              <li>
+                <span>
+                  <strong>{{ payment.amount_fcfa|fcfa }}</strong>
+                  <small>{{ payment.paid_on|date:"d M Y" }} · {{ payment.get_method_display }}</small>
+                </span>
+                <span class="pill pill-soft">{{ payment.reference|default:"Sans réf." }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Aucun paiement enregistré.</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <span class="empty-ico">{% icon "user" %}</span>
+    <h3>Compte non rattaché</h3>
+    <p>Votre identifiant existe, mais aucune entreprise ne lui est associée. Contactez l’administrateur de la plateforme.</p>
+    {% if platform_settings.support_email %}
+      <a class="btn btn-primary btn-sm" href="mailto:{{ platform_settings.support_email }}">{% icon "mail" %} Contacter le support</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

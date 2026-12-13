@@ -1,0 +1,70 @@
+{% extends "base_public.html" %}
+{% load seben_extras %}
+
+{% block title %}Connexion · {{ platform_settings.product_name|default:"Sèbèn" }}{% endblock %}
+
+{% block public_content %}
+<div class="auth-grid">
+  <section class="auth-aside">
+    <div class="auth-aside-inner">
+      <span class="eyebrow eyebrow-light">{% icon "spark" %} Plateforme de conformité</span>
+      <h1>Les pièces comptables arrivent.<br>Le cabinet respire.</h1>
+      <p class="auth-lead">
+        Sèbèn relie les cabinets comptables maliens à leurs clients PME :
+        collecte des pièces, échéances TVA / ITS / INPS, relances WhatsApp et journal d’audit.
+      </p>
+      <ul class="auth-points">
+        <li><span>{% icon "folder" %}</span><div><strong>Un seul endroit</strong><small>Fini les pièces éparpillées entre WhatsApp, e-mail et clé USB.</small></div></li>
+        <li><span>{% icon "calendar" %}</span><div><strong>Les échéances visibles</strong><small>TVA, ITS, INPS et DSF, avec les pièces manquantes par client.</small></div></li>
+        <li><span>{% icon "shield" %}</span><div><strong>Traçable</strong><small>Qui a déposé, vérifié ou supprimé quoi. Chaque action laisse une trace.</small></div></li>
+      </ul>
+      <p class="auth-foot">Conçu pour les contraintes maliennes : navigateur léger, Mobile Money, connexion instable.</p>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-card-head">
+        <span class="auth-logo">S</span>
+        <div>
+          <p class="eyebrow">Espace sécurisé</p>
+          <h2>Connexion</h2>
+        </div>
+      </div>
+
+      {% include "partials/form_errors.html" %}
+
+      <form method="post" action="{% url 'login' %}" class="form-stack">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% include "partials/field.html" with field=form.username %}
+        {% include "partials/field.html" with field=form.password %}
+        <button class="btn btn-primary btn-block" type="submit">
+          {% icon "lock" %}<span>Se connecter</span>
+        </button>
+      </form>
+
+      {% if demo_mode %}
+        <div class="demo-box">
+          <p class="demo-box-title">{% icon "info" %} Comptes de démonstration</p>
+          <div class="demo-grid">
+            <div>
+              <span>Super administrateur</span>
+              <code>emanuel</code>
+              <code>seben2026</code>
+            </div>
+            <div>
+              <span>Cabinet comptable</span>
+              <code>fanta</code>
+              <code>seben2026</code>
+            </div>
+          </div>
+          <p class="demo-warning">À changer avant tout déploiement réel.</p>
+        </div>
+      {% endif %}
+
+      <p class="auth-help">Un problème d’accès ? Contactez votre administrateur Sèbèn.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}{{ cabinet.name }} · Console SaaS{% endblock %}
+{% block page_title %}{{ cabinet.name }}{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenants' %}">{% icon "arrow-left" %} Entreprises</a>
+  {% if subscription %}
+    <a class="btn btn-primary btn-sm" href="{% url 'platform_tenant_subscription' cabinet.pk %}">{% icon "credit-card" %} Gérer l’abonnement</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if credentials %}
+  <div class="credentials-card">
+    <div class="credentials-head">
+      <span class="credentials-ico">{% icon "key" %}</span>
+      <div>
+        <p class="eyebrow">Afficher une seule fois</p>
+        <h2>{{ credentials.label }}</h2>
+        <p>Communiquez ces identifiants par un canal sécurisé. Ils ne seront plus affichés après rechargement.</p>
+      </div>
+    </div>
+    <div class="credentials-grid">
+      <div><span>Identifiant</span><code>{{ credentials.username }}</code><button class="icon-btn" type="button" data-copy-text="{{ credentials.username }}" title="Copier">{% icon "copy" %}</button></div>
+      <div><span>Mot de passe</span><code>{{ credentials.password }}</code><button class="icon-btn" type="button" data-copy-text="{{ credentials.password }}" title="Copier">{% icon "copy" %}</button></div>
+    </div>
+    <p class="credentials-warning">{% icon "alert" %} Le propriétaire doit changer ce mot de passe après sa première connexion.</p>
+  </div>
+{% endif %}
+
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'platform_tenants' %}">Entreprises</a>{% icon "chevron-right" %}<span>{{ cabinet.name }}</span>
+</nav>
+
+<section class="tenant-hero">
+  <span class="avatar avatar-xl {% if state == 'active' %}tone-green{% elif state == 'trial' %}tone-gold{% else %}tone-danger{% endif %}">{{ cabinet.name|initials }}</span>
+  <div class="tenant-hero-main">
+    <div class="tenant-hero-title">
+      <h2>{{ cabinet.name }}</h2>
+      <span class="pill pill-{{ state|state_tone }}">{{ state|state_label }}</span>
+      {% if cabinet.demo %}<span class="pill pill-gray">Démo</span>{% endif %}
+    </div>
+    <p class="tenant-hero-sub">{{ cabinet.city }}{% if cabinet.address %} · {{ cabinet.address }}{% endif %}{% if cabinet.email %} · {{ cabinet.email }}{% endif %}</p>
+    <div class="tenant-hero-meta">
+      <span>{% icon "user" %} {{ owner.get_full_name|default:"Propriétaire non défini" }}</span>
+      {% if owner_profile.phone %}<span>{% icon "phone" %} {{ owner_profile.phone }}</span>{% endif %}
+      {% if subscription %}<span>{% icon "package" %} {{ subscription.plan.name }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="tenant-hero-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenant_edit' cabinet.pk %}">{% icon "edit" %} Modifier</a>
+    {% if subscription %}
+      <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenant_payment' cabinet.pk %}">{% icon "wallet" %} Paiement</a>
+      <form method="post" action="{% url 'platform_tenant_support' cabinet.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-gold btn-sm" type="submit">{% icon "external" %} Ouvrir l’espace</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<div class="kpi-grid kpi-grid-4">
+  <article class="kpi-card kpi-compact"><span class="kpi-ico tone-green">{% icon "users" %}</span><div><p class="kpi-label">Clients actifs</p><p class="kpi-value">{{ client_count }}</p><p class="kpi-hint">{{ archived_count }} archivé{{ archived_count|pluralize }}</p></div></article>
+  <article class="kpi-card kpi-compact"><span class="kpi-ico tone-gold">{% icon "folder" %}</span><div><p class="kpi-label">Documents</p><p class="kpi-value">{{ document_count }}</p><p class="kpi-hint">{{ storage|file_size }} stockés</p></div></article>
+  <article class="kpi-card kpi-compact"><span class="kpi-ico tone-green">{% icon "user" %}</span><div><p class="kpi-label">Utilisateurs</p><p class="kpi-value">{{ members|length }}</p><p class="kpi-hint">limite {{ max_users|default:"illimitée" }}</p></div></article>
+  <article class="kpi-card kpi-compact"><span class="kpi-ico tone-gold">{% icon "wallet" %}</span><div><p class="kpi-label">Abonnement</p><p class="kpi-value">{{ subscription.plan.price_fcfa|fcfa }}</p><p class="kpi-hint">{% if days_left == None %}sans plan{% elif days_left < 0 %}échu depuis {{ days_left|cut:"-" }} j{% else %}{{ days_left }} jours restants{% endif %}</p></div></article>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card">
+      <div class="card-head">
+        <div><p class="eyebrow">Consommation</p><h2>Limites du plan</h2></div>
+        {% if subscription %}<span class="pill pill-soft">{{ subscription.plan.name }}</span>{% endif %}
+      </div>
+      {% if subscription %}
+        <div class="usage-grid">
+          <div class="usage-card">
+            <div class="usage-head"><span>Clients actifs</span><strong>{{ client_count }} / {{ subscription.plan.clients_label }}</strong></div>
+            <div class="progress"><span class="progress-verified" style="width: {{ clients_pct }}%"></span></div>
+            <p class="usage-note">{% if subscription.plan.max_clients and client_count >= subscription.plan.max_clients %}Limite atteinte : le cabinet ne peut plus créer de client.{% else %}Il reste de la capacité sur ce plan.{% endif %}</p>
+          </div>
+          <div class="usage-card">
+            <div class="usage-head"><span>Utilisateurs</span><strong>{{ members|length }} / {{ subscription.plan.users_label }}</strong></div>
+            <div class="progress"><span class="progress-verified" style="width: {{ users_pct }}%"></span></div>
+            <p class="usage-note">{% if subscription.plan.max_users and members|length >= subscription.plan.max_users %}Limite atteinte.{% else %}Capacité disponible.{% endif %}</p>
+          </div>
+        </div>
+        {% if subscription.plan.feature_list %}
+          <ul class="feature-inline">
+            {% for feature in subscription.plan.feature_list %}<li>{% icon "check" %} {{ feature }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      {% else %}
+        <div class="notice notice-danger">{% icon "alert" %}<p>Cette entreprise n’a aucun abonnement. Son accès est bloqué.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><p class="eyebrow">Encaissements</p><h2>Paiements récents</h2></div><a class="link-arrow" href="{% url 'platform_payments' %}?q={{ cabinet.name|urlencode }}">Tout voir</a></div>
+      {% if payments %}
+        <div class="table-wrap">
+          <table class="data-table data-table-compact">
+            <thead><tr><th>Date</th><th>Montant</th><th>Moyen</th><th>Référence</th><th>Période</th></tr></thead>
+            <tbody>
+              {% for payment in payments %}
+                <tr>
+                  <td data-label="Date">{{ payment.paid_on|date:"d M Y" }}</td>
+                  <td data-label="Montant"><strong>{{ payment.amount_fcfa|fcfa }}</strong></td>
+                  <td data-label="Moyen">{{ payment.get_method_display }}</td>
+                  <td data-label="Référence">{{ payment.reference|default:"—" }}</td>
+                  <td data-label="Période">{{ payment.period_start|date:"d M"|default:"—" }} → {{ payment.period_end|date:"d M Y"|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">Aucun paiement enregistré.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><p class="eyebrow">Traçabilité</p><h2>Activité de l’entreprise</h2></div></div>
+      {% if audit %}
+        <ul class="timeline timeline-compact">
+          {% for entry in audit %}
+            <li>
+              <span class="timeline-dot tone-neutral"></span>
+              <div><p><strong>{{ entry.action }}</strong>{% if entry.client %} · {{ entry.client.display_name }}{% endif %}</p><small>{{ entry.detail }} · {{ entry.actor_name }}</small></div>
+              <time>{{ entry.created_at|date:"d M, H:i" }}</time>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Aucune activité enregistrée.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Commercial</p><h2>Abonnement</h2></div><span class="pill pill-{{ state|state_tone }}">{{ state|state_label }}</span></div>
+      {% if subscription %}
+        <dl class="data-list">
+          <div><dt>Plan</dt><dd>{{ subscription.plan.name }}</dd></div>
+          <div><dt>Prix</dt><dd>{{ subscription.plan.price_fcfa|fcfa }} / mois</dd></div>
+          <div><dt>Début</dt><dd>{{ subscription.starts_on|date:"j M Y" }}</dd></div>
+          <div><dt>Fin</dt><dd>{{ subscription.ends_on|date:"j M Y" }}</dd></div>
+          <div><dt>Reste</dt><dd>{% if days_left >= 0 %}{{ days_left }} jours{% else %}<span class="tone-danger">Échu</span>{% endif %}</dd></div>
+        </dl>
+        <div class="stack-actions">
+          <a class="btn btn-primary btn-sm btn-block" href="{% url 'platform_tenant_subscription' cabinet.pk %}">{% icon "refresh" %} Prolonger / changer</a>
+          <form method="post" action="{% url 'platform_tenant_status' cabinet.pk %}" data-confirm="{% if state == 'suspended' or state == 'expired' %}Réactiver cet accès ? Vous devrez préciser la durée.{% else %}Suspendre cet accès immédiatement ?{% endif %}">
+            {% csrf_token %}
+            {% if state == 'suspended' or state == 'expired' %}
+              <input type="hidden" name="action" value="reactivate">
+              <button class="btn btn-ghost btn-sm btn-block" type="submit">{% icon "check-circle" %} Réactiver l’accès</button>
+            {% else %}
+              <input type="hidden" name="action" value="suspend">
+              <button class="btn btn-danger-ghost btn-sm btn-block" type="submit">{% icon "lock" %} Suspendre l’accès</button>
+            {% endif %}
+          </form>
+        </div>
+      {% else %}
+        <p class="muted">Aucun abonnement configuré.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Propriétaire</p><h2>Compte principal</h2></div></div>
+      {% if owner %}
+        <div class="owner-card">
+          <span class="avatar tone-green">{{ owner.get_full_name|default:owner.username|initials }}</span>
+          <div>
+            <strong>{{ owner.get_full_name|default:owner.username }}</strong>
+            <small>{{ owner.username }}</small>
+            <small>{{ owner.email|default:"Sans e-mail" }}</small>
+          </div>
+        </div>
+        <form method="post" action="{% url 'platform_tenant_reset_password' cabinet.pk %}" data-confirm="Générer un nouveau mot de passe pour {{ owner.username }} ? L’ancien ne fonctionnera plus.">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn-sm btn-block" type="submit">{% icon "key" %} Réinitialiser le mot de passe</button>
+        </form>
+      {% else %}
+        <p class="muted">Aucun propriétaire rattaché.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Équipe</p><h2>{{ members|length }} utilisateur{{ members|length|pluralize }}</h2></div></div>
+      <ul class="team-list">
+        {% for member in members %}
+          <li>
+            <span class="avatar avatar-sm {% if member.role == 'associe' %}tone-gold{% else %}tone-green{% endif %}">{{ member.display_name|initials }}</span>
+            <span><strong>{{ member.display_name }}</strong><small>{{ member.get_role_display }}</small></span>
+          </li>
+        {% empty %}
+          <li><p class="muted">Aucun utilisateur.</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card card-soft">
+      <p class="eyebrow">{% icon "shield" %} Isolation</p>
+      <p class="card-sub">Les utilisateurs de {{ cabinet.name }} ne peuvent accéder qu’à leurs propres clients, documents et journaux. Le mode support est réservé au propriétaire et journalisé.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

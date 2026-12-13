@@ -1,0 +1,21 @@
+{% extends "base_public.html" %}
+{% load seben_extras %}
+
+{% block title %}Portail indisponible · {{ client.display_name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block public_content %}
+<div class="portal-wrap">
+  <div class="card empty-state portal-blocked">
+    <span class="empty-ico tone-amber">{% icon "lock" %}</span>
+    <h1>Le dépôt est momentanément fermé</h1>
+    <p>Le cabinet {{ client.cabinet.name }} n’a pas d’abonnement actif. Vos fichiers déjà déposés sont conservés.</p>
+    {% if platform_settings.support_phone %}
+      <a class="btn btn-primary btn-sm" href="tel:{{ platform_settings.support_phone }}">{% icon "phone" %} Contacter le support</a>
+    {% endif %}
+    {% if platform_settings.support_email %}
+      <a class="btn btn-ghost btn-sm" href="mailto:{{ platform_settings.support_email }}">{% icon "mail" %} Écrire au support</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

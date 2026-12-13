@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Paramètres · Sèbèn{% endblock %}
+{% block page_title %}Paramètres{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "settings" %} Configuration</span>
+    <h2>Réglages du cabinet</h2>
+    <p>Les coordonnées et les échéances sont utilisées dans les relances et les exports.</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">Identité</p><h2>Le cabinet</h2></div></div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="form" value="cabinet">
+      {% include "partials/form_errors.html" with form=cabinet_form %}
+      <div class="form-grid">
+        {% include "partials/field.html" with field=cabinet_form.name %}
+        {% include "partials/field.html" with field=cabinet_form.city %}
+        {% include "partials/field.html" with field=cabinet_form.phone %}
+        {% include "partials/field.html" with field=cabinet_form.email %}
+        {% include "partials/field.html" with field=cabinet_form.address %}
+      </div>
+      {% include "partials/field.html" with field=cabinet_form.footer_note %}
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" type="submit">{% icon "check" %} Enregistrer</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" id="echeances">
+    <div class="card-head">
+      <div><p class="eyebrow">Calendrier</p><h2>Échéances</h2></div>
+      <span class="pill pill-soft">Indicatif</span>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="form" value="deadlines">
+      {% include "partials/form_errors.html" with form=deadline_form %}
+      <div class="form-grid form-grid-3">
+        {% include "partials/field.html" with field=deadline_form.tva_day %}
+        {% include "partials/field.html" with field=deadline_form.its_day %}
+        {% include "partials/field.html" with field=deadline_form.inps_day %}
+        {% include "partials/field.html" with field=deadline_form.dsf_day %}
+        {% include "partials/field.html" with field=deadline_form.dsf_month %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" type="submit">{% icon "check" %} Enregistrer</button>
+      </div>
+    </form>
+    <div class="notice notice-sm">
+      {% icon "info" %}
+      <p>Les obligations sont calculées pour chaque client selon son régime et son effectif. Adaptez les jours à votre organisation réelle.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><p class="eyebrow">Compte</p><h2>Mon profil</h2></div></div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="form" value="profile">
+      {% include "partials/form_errors.html" with form=profile_form %}
+      <div class="form-grid">
+        {% include "partials/field.html" with field=profile_form.first_name %}
+        {% include "partials/field.html" with field=profile_form.last_name %}
+        {% include "partials/field.html" with field=profile_form.email %}
+        {% include "partials/field.html" with field=profile_form.phone %}
+        {% include "partials/field.html" with field=profile_form.role %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" type="submit">{% icon "check" %} Mettre à jour</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Équipe</p><h2>{{ team|length }} membre{{ team|length|pluralize }}</h2></div></div>
+      <ul class="team-list">
+        {% for member in team %}
+          <li>
+            <span class="avatar avatar-sm {% if member.role == 'associe' %}tone-gold{% else %}tone-green{% endif %}">
+              {{ member.display_name|initials }}
+            </span>
+            <span><strong>{{ member.display_name }}</strong><small>{{ member.get_role_display }}{% if member.user_id == user.id %} · vous{% endif %}</small></span>
+          </li>
+        {% empty %}
+          <li><p class="muted">Aucun membre rattaché.</p></li>
+        {% endfor %}
+      </ul>
+      <p class="form-note">Les comptes sont créés par l’administrateur de la plateforme.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Abonnement</p><h2>{{ subscription.plan.name|default:"Aucun plan" }}</h2></div></div>
+      {% if subscription %}
+        <span class="pill pill-{{ subscription_state|state_tone }}">{{ subscription_state|state_label }}</span>
+        <dl class="data-list">
+          <div><dt>Fin</dt><dd>{{ subscription.ends_on|date:"j M Y" }}</dd></div>
+          <div><dt>Clients</dt><dd>{{ subscription.clients_used }} / {{ subscription.plan.clients_label }}</dd></div>
+          <div><dt>Utilisateurs</dt><dd>{{ subscription.users_used }} / {{ subscription.plan.users_label }}</dd></div>
+        </dl>
+        <a class="btn btn-ghost btn-sm btn-block" href="{% url 'billing' %}">{% icon "credit-card" %} Gérer l’abonnement</a>
+      {% else %}
+        <p class="muted">Aucun abonnement actif.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Données</p><h2>Sauvegarde</h2></div></div>
+      <p class="card-sub">{{ client_count }} client{{ client_count|pluralize }} · {{ document_count }} fichier{{ document_count|pluralize }}. Exportez les métadonnées ou la liste des clients.</p>
+      <div class="stack-actions">
+        <a class="btn btn-ghost btn-sm btn-block" href="{% url 'export_clients_csv' %}?periode={{ period }}">{% icon "download" %} Export CSV des clients</a>
+        <a class="btn btn-ghost btn-sm btn-block" href="{% url 'export_backup' %}">{% icon "archive" %} Sauvegarde JSON</a>
+      </div>
+      <p class="form-note">La sauvegarde JSON ne contient pas les fichiers binaires. Sauvegardez aussi le dossier <code>media/</code>.</p>
+    </section>
+
+    <section class="card card-soft">
+      <p class="eyebrow">{% icon "shield" %} Sécurité</p>
+      <p class="card-sub">Chaque document est servi par une vue protégée et chaque action est journalisée. Changez le mot de passe de démonstration avant toute mise en production.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

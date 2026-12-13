@@ -1,0 +1,54 @@
+{% load seben_extras %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073b24">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ platform_settings.product_name|default:"Sèbèn" }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23073b24'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23c9a227' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+  {% block head %}{% endblock %}
+</head>
+<body class="public-body">
+  <a class="skip-link" href="#public-main">Aller au contenu</a>
+  <header class="public-header">
+    <a class="brand brand-public" href="{% url 'login' %}">
+      <span class="brand-glyph" aria-hidden="true">S</span>
+      <span class="brand-text">
+        <strong>{{ platform_settings.product_name|default:"Sèbèn" }}</strong>
+        <small>Conformité cabinet &amp; PME</small>
+      </span>
+    </a>
+    {% block public_header_actions %}{% endblock %}
+  </header>
+
+  {% if messages %}
+    <div class="flash-stack public-flash" role="status" aria-live="polite">
+      {% for message in messages %}
+        <div class="flash flash-{{ message.tags|default:'info' }}">
+          <span class="flash-ico">
+            {% if message.tags == 'success' %}{% icon "check-circle" %}
+            {% elif message.tags == 'error' %}{% icon "alert" %}
+            {% else %}{% icon "info" %}{% endif %}
+          </span>
+          <p>{{ message }}</p>
+          <button class="flash-close" type="button" data-action="dismiss" aria-label="Fermer">{% icon "x" %}</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="public-main" class="public-main">
+    {% block public_content %}{% endblock %}
+  </main>
+
+  <footer class="public-footer">
+    <span>© {% now "Y" %} {{ platform_settings.product_name|default:"Sèbèn" }} — Bamako, Mali</span>
+    <span>Données hébergées de façon sécurisée · Chaque accès est journalisé</span>
+  </footer>
+
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

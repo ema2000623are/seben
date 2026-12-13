@@ -1,0 +1,8 @@
+{% load seben_extras %}
+{% if form.non_field_errors %}
+  <div class="form-alert">
+    {% for error in form.non_field_errors %}
+      <p>{% icon "alert" %} {{ error }}</p>
+    {% endfor %}
+  </div>
+{% endif %}

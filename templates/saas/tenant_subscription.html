@@ -1,0 +1,130 @@
+{% extends "saas/base.html" %}
+{% load seben_extras %}
+
+{% block title %}Abonnement · {{ cabinet.name }}{% endblock %}
+{% block page_title %}Abonnement de {{ cabinet.name }}{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenant_detail' cabinet.pk %}">{% icon "arrow-left" %} Fiche entreprise</a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <a href="{% url 'platform_tenants' %}">Entreprises</a>{% icon "chevron-right" %}
+  <a href="{% url 'platform_tenant_detail' cabinet.pk %}">{{ cabinet.name }}</a>{% icon "chevron-right" %}
+  <span>Abonnement</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% icon "credit-card" %} Gestion commerciale</span>
+    <h2>Prolonger, changer de plan ou encaisser</h2>
+    <p>Le cabinet retrouve immédiatement l’accès si le statut est actif et la date de fin future.</p>
+  </div>
+</div>
+
+<div class="billing-grid">
+  <section class="card">
+    <div class="card-head">
+      <div><p class="eyebrow">Situation actuelle</p><h2>{{ subscription.plan.name }}</h2></div>
+      <span class="pill pill-{{ subscription.effective_status|state_tone }}">{{ subscription.effective_status|state_label }}</span>
+    </div>
+
+    <div class="billing-hero">
+      <div>
+        <span class="stat-label">Fin actuelle</span>
+        <strong>{{ subscription.ends_on|date:"j F Y" }}</strong>
+        <span class="billing-days">
+          {% if subscription.days_left >= 0 %}{{ subscription.days_left }} jour{{ subscription.days_left|pluralize }} restant{{ subscription.days_left|pluralize }}{% else %}Échéance dépassée{% endif %}
+        </span>
+      </div>
+      <div>
+        <span class="stat-label">Prix du plan</span>
+        <strong>{{ subscription.plan.price_fcfa|fcfa }}</strong>
+        <span class="billing-days">par mois</span>
+      </div>
+      <div>
+        <span class="stat-label">Début</span>
+        <strong>{{ subscription.starts_on|date:"j F Y" }}</strong>
+        <span class="billing-days">Mensuel</span>
+      </div>
+    </div>
+
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      <div class="form-grid">
+        {% include "partials/field.html" with field=form.plan %}
+        {% include "partials/field.html" with field=form.months %}
+        {% include "partials/field.html" with field=form.status %}
+      </div>
+
+      <div class="notice notice-sm">
+        {% icon "info" %}
+        <p>La prolongation part de la date de fin actuelle si elle est future, sinon de la date du jour. Un montant supérieur à 0 crée un paiement lié à cette opération.</p>
+      </div>
+
+      <div class="card card-soft">
+        <p class="eyebrow">{% icon "wallet" %} Encaissement (optionnel)</p>
+        <div class="form-grid">
+          {% include "partials/field.html" with field=form.amount_fcfa %}
+          {% include "partials/field.html" with field=form.method %}
+          {% include "partials/field.html" with field=form.reference %}
+          {% include "partials/field.html" with field=form.note %}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{% icon "check" %} Appliquer l’opération</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Consommation</p><h2>Limites du plan</h2></div></div>
+      <div class="usage-grid usage-grid-single">
+        <div class="usage-card">
+          <div class="usage-head"><span>Clients actifs</span><strong>{{ subscription.clients_used }} / {{ subscription.plan.clients_label }}</strong></div>
+          <div class="progress"><span class="progress-verified" style="width: {{ subscription.clients_usage_pct }}%"></span></div>
+        </div>
+        <div class="usage-card">
+          <div class="usage-head"><span>Utilisateurs</span><strong>{{ subscription.users_used }} / {{ subscription.plan.users_label }}</strong></div>
+          <div class="progress"><span class="progress-verified" style="width: {{ subscription.users_usage_pct }}%"></span></div>
+        </div>
+      </div>
+      {% if subscription.plan.feature_list %}
+        <ul class="feature-inline">
+          {% for feature in subscription.plan.feature_list %}<li>{% icon "check" %} {{ feature }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head compact"><div><p class="eyebrow">Historique</p><h2>Paiements du cabinet</h2></div></div>
+      {% if payments %}
+        <ul class="payment-list">
+          {% for payment in payments %}
+            <li>
+              <span>
+                <strong>{{ payment.amount_fcfa|fcfa }}</strong>
+                <small>{{ payment.paid_on|date:"d M Y" }} · {{ payment.get_method_display }}</small>
+              </span>
+              <span class="pill pill-soft">{{ payment.reference|default:"Sans réf." }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Aucun paiement rattaché à cet abonnement.</p>
+      {% endif %}
+      <a class="btn btn-ghost btn-sm btn-block" href="{% url 'platform_tenant_payment' cabinet.pk %}">{% icon "plus" %} Enregistrer un paiement seul</a>
+    </section>
+
+    <section class="card card-soft">
+      <p class="eyebrow">{% icon "shield" %} Règle d’accès</p>
+      <p class="card-sub">Un abonnement expiré, suspendu ou résilié bloque l’espace du cabinet. Ses données sont conservées et redeviennent accessibles après réactivation.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

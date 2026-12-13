@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% load seben_extras %}
+
+{% block title %}Tableau de bord · Sèbèn{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-text">
+    <span class="eyebrow">{% icon "calendar" %} {{ period_label }} · {{ client_count }} client{{ client_count|pluralize }} actif{{ client_count|pluralize }}</span>
+    <h2>Bonjour {{ profile.display_name|default:user.get_full_name|default:user.username|default:"à vous" }}.</h2>
+    <p>Voici l’état de la collecte et les dossiers qui demandent votre attention.</p>
+  </div>
+  <div class="hero-score" style="--score: {{ score }}">
+    <div class="hero-score-inner">
+      <strong>{{ score }}%</strong>
+      <span>pièces vérifiées</span>
+    </div>
+  </div>
+</section>
+
+<div class="kpi-grid">
+  <article class="kpi-card">
+    <span class="kpi-ico tone-green">{% icon "users" %}</span>
+    <div>
+      <p class="kpi-label">Clients actifs</p>
+      <p class="kpi-value">{{ client_count }}</p>
+      <p class="kpi-hint">{{ total_steps }} pièces attendues ce mois</p>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-ico tone-gold">{% icon "clock" %}</span>
+    <div>
+      <p class="kpi-label">Pièces reçues</p>
+      <p class="kpi-value">{{ received }}</p>
+      <p class="kpi-hint">en attente de vérification</p>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-ico tone-danger">{% icon "alert" %}</span>
+    <div>
+      <p class="kpi-label">Pièces manquantes</p>
+      <p class="kpi-value">{{ missing }}</p>
+      <p class="kpi-hint">{{ to_remind }} client{{ to_remind|pluralize }} à relancer</p>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-ico tone-green">{% icon "check-circle" %}</span>
+    <div>
+      <p class="kpi-label">Dossiers à jour</p>
+      <p class="kpi-value">{{ ready }}</p>
+      <p class="kpi-hint">toutes pièces vérifiées</p>
+    </div>
+  </article>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card card-span-2">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Priorités</p>
+        <h2>Les dossiers qui bloquent</h2>
+      </div>
+      <a class="link-arrow" href="{% url 'clients' %}">Tous les clients {% icon "arrow-right" %}</a>
+    </div>
+
+    {% if priority %}
+      <div class="priority-list">
+        {% for row in priority %}
+          <a class="priority-row" href="{% url 'client_detail' row.client.pk %}?periode={{ period }}">
+            <span class="avatar {% if row.client.regime == 'reel' %}tone-green{% else %}tone-gold{% endif %}">
+              {{ row.client.display_name|initials }}
+            </span>
+            <span class="priority-main">
+              <span class="priority-name">
+                {{ row.client.display_name }}
+                <span class="pill pill-soft">{{ row.client.get_regime_display }}</span>
+              </span>
+              <span class="progress progress-sm">
+                <span class="progress-verified" style="width: {{ row.verified_pct }}%"></span>
+                <span class="progress-received" style="width: {{ row.received_pct }}%"></span>
+              </span>
+            </span>
+            <span class="priority-meta">
+              {% if row.missing %}
+                <span class="pill pill-danger">{{ row.missing }} manquante{{ row.missing|pluralize }}</span>
+              {% elif row.received %}
+                <span class="pill pill-amber">{{ row.received }} à vérifier</span>
+              {% else %}
+                <span class="pill pill-green">À jour</span>
+              {% endif %}
+              <span class="priority-score">{{ row.score }}%</span>
+            </span>
+            <span class="row-chevron">{% icon "chevron-right" %}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      {% if client_count %}
+        <div class="empty-state">
+          <span class="empty-ico tone-green">{% icon "check-circle" %}</span>
+          <h3>Tous les dossiers sont à jour</h3>
+          <p>Chaque client actif a fourni et fait vérifier toutes ses pièces pour {{ period_label|lower }}.</p>
+          <a class="btn btn-ghost btn-sm" href="{% url 'documents' %}">{% icon "folder" %} Voir les documents</a>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-ico">{% icon "users" %}</span>
+          <h3>Aucun client actif</h3>
+          <p>Ajoutez votre première PME pour commencer la collecte.</p>
+          <a class="btn btn-primary btn-sm" href="{% url 'client_create' %}">{% icon "plus" %} Ajouter un client</a>
+        </div>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Calendrier</p>
+        <h2>Échéances proches</h2>
+      </div>
+      <a class="icon-link" href="{% url 'deadlines' %}" aria-label="Voir les échéances">{% icon "arrow-right" %}</a>
+    </div>
+    {% if open_deadlines %}
+      <ul class="deadline-mini">
+        {% for row in open_deadlines %}
+          <li>
+            <span class="deadline-date tone-{{ row.state|deadline_tone }}">
+              <strong>{{ row.due|date:"d" }}</strong>
+              <span>{{ row.due|date:"M" }}</span>
+            </span>
+            <span class="deadline-mini-main">
+              <strong>{{ row.label }} · {{ row.client.display_name }}</strong>
+              <small>{{ row.description|truncatechars:54 }}</small>
+            </span>
+            <span class="pill pill-{{ row.state|deadline_tone }}">{{ row.state|state_label }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="card-foot-note">
+        <span>{{ deadline_counts.late }} en retard · {{ deadline_counts.week }} cette semaine</span>
+      </div>
+    {% else %}
+      <div class="empty-state compact">
+        <span class="empty-ico tone-green">{% icon "check-circle" %}</span>
+        <h3>Rien d’urgent</h3>
+        <p>Aucune obligation ouverte pour cette période.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Activité</p>
+        <h2>Dernières actions</h2>
+      </div>
+      <a class="link-arrow" href="{% url 'journal' %}">Journal {% icon "arrow-right" %}</a>
+    </div>
+    {% if recent %}
+      <ul class="timeline">
+        {% for entry in recent %}
+          <li>
+            <span class="timeline-dot tone-{% if entry.action == 'Pièce vérifiée' or entry.action == 'Dossier validé' %}green{% elif entry.action == 'Relance WhatsApp' %}amber{% elif entry.action == 'Document supprimé' %}danger{% else %}neutral{% endif %}"></span>
+            <div>
+              <p><strong>{{ entry.action }}</strong>{% if entry.client %} · <a href="{% url 'client_detail' entry.client.pk %}?periode={{ period }}">{{ entry.client.display_name }}</a>{% endif %}</p>
+              <small>{{ entry.detail|default:entry.actor_name }}</small>
+            </div>
+            <time>{{ entry.created_at|date:"d M, H:i" }}</time>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Aucune action enregistrée pour le moment.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Portefeuille</p>
+        <h2>Répartition</h2>
+      </div>
+    </div>
+    <div class="split-bars">
+      <div class="split-row">
+        <span class="split-label">Bénéfice réel</span>
+        <span class="split-value">{{ regime_counts.reel }}</span>
+        <span class="split-bar"><span class="tone-green" style="width: {% if client_count %}{% widthratio regime_counts.reel client_count 100 %}{% else %}0{% endif %}%"></span></span>
+      </div>
+      <div class="split-row">
+        <span class="split-label">Impôt synthétique</span>
+        <span class="split-value">{{ regime_counts.synthetique }}</span>
+        <span class="split-bar"><span class="tone-gold" style="width: {% if client_count %}{% widthratio regime_counts.synthetique client_count 100 %}{% else %}0{% endif %}%"></span></span>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <a class="quick-action" href="{% url 'documents' %}">
+        <span class="quick-ico">{% icon "folder" %}</span>
+        <span><strong>{{ total_steps }} pièces</strong><small>attendues pour {{ period_label|lower }}</small></span>
+        {% icon "chevron-right" %}
+      </a>
+      <a class="quick-action" href="{% url 'client_create' %}">
+        <span class="quick-ico">{% icon "plus" %}</span>
+        <span><strong>Nouveau client</strong><small>Ouvrir un dossier</small></span>
+        {% icon "chevron-right" %}
+      </a>
+    </div>
+  </section>
+</div>
+{% endblock %}
