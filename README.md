@@ -13,6 +13,9 @@ les abonnements, les prolongations et les encaissements.
 > **Contexte et justification du produit :** l'étude de marché malienne qui a guidé les choix
 > fonctionnels et tarifaires est disponible dans
 > [`docs/ETUDE-BESOINS-LOGICIELS-MALI.md`](docs/ETUDE-BESOINS-LOGICIELS-MALI.md).
+>
+> **Reprendre le projet après une pause :** commandes de redémarrage, récupération des accès et
+> pièges courants dans [`docs/REPRISE-DU-PROJET.md`](docs/REPRISE-DU-PROJET.md).
 
 ---
 
